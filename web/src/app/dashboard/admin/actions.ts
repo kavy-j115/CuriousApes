@@ -440,11 +440,17 @@ export async function getClientSyncLog(clientId: string): Promise<{ running: boo
 // Permanent removal for a client that is not coming back: the client, ALL of its
 // stored data, its saved credentials in Vault, its report files, and any client
 // login that had access to nothing else. Admin only; the caller must also have
-// typed the client ID in the UI.
-export async function deleteClientRecord(clientId: string) {
-  await requireAdmin();
-  await deleteClientEverything(clientId);
+// typed the client ID in the UI. Returns the error instead of throwing it: in production Next.js
+// replaces a thrown server-action error with a generic message, and the admin needs the real reason.
+export async function deleteClientRecord(clientId: string): Promise<{ ok: true } | { error: string }> {
+  try {
+    await requireAdmin();
+    await deleteClientEverything(clientId);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Delete failed." };
+  }
   revalidatePath("/dashboard", "layout");
+  return { ok: true };
 }
 
 // Full removal needs the service role (Auth Admin API) -- deleting the

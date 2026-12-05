@@ -271,7 +271,11 @@ export default function ClientRow({
     setDeleteError(null);
     startTransition(async () => {
       try {
-        await deleteClientRecord(client.client_id);
+        const r = await deleteClientRecord(client.client_id);
+        if ("error" in r) {
+          setDeleteError(r.error);
+          return;
+        }
         setDeleted(true);
         notify("Client deleted");
       } catch (e) {
