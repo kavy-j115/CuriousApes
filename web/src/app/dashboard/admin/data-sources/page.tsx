@@ -30,12 +30,13 @@ export default async function AdminDataSourcesPage() {
 
   const [{ data: clients }, shopify, meta, ga4] = await Promise.all([
     supabase.from("clients").select("client_id, display_name").order("display_name"),
-    supabase.from("raw_shopify_orders").select("client_id, fetched_at").order("fetched_at", { ascending: false }),
+    // raw_shopify_orders holds customer details and is not readable through the API (sql/043); this returns only times.
+    supabase.rpc("raw_shopify_fetch_times"),
     supabase.from("raw_meta_insights").select("client_id, fetched_at").order("fetched_at", { ascending: false }),
     supabase.from("raw_ga4_sessions").select("client_id, fetched_at").order("fetched_at", { ascending: false }),
   ]);
 
-  const shopifyLast = lastByClient(shopify.data);
+  const shopifyLast = lastByClient(shopify.data as { client_id: string; fetched_at: string }[] | null);
   const metaLast = lastByClient(meta.data);
   const ga4Last = lastByClient(ga4.data);
   // This is a Server Component -- it runs once per request, not re-rendered

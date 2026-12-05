@@ -44,6 +44,7 @@ from src.analytics.anomaly import check_anomalies
 from src.notifications.dispatch import send_pending_alerts
 from src.reports.whatsapp_reports import render_and_store_views, push_daily_report
 from src.reports.summaries import generate_summaries
+from src.privacy.access_log import purge_old_entries
 
 load_dotenv()
 
@@ -471,6 +472,13 @@ def main():
     whatsapp_config = load_whatsapp_config(conn)
     warn_expiring_meta_logins(conn)
     send_task_due_reminders(conn)
+    try:  # personal-data access log is kept 90 days (sql/043)
+        purged = purge_old_entries(conn)
+        if purged:
+            print(f"  Access log entries older than 90 days removed: {purged}")
+    except Exception as e:  # not migrated yet; never stop the run
+        conn.rollback()
+        print(f"  [WARN] couldn't purge the access log: {e}")
 
     def process(config: dict, client_since: str, client_meta_since: str | None, owed, new_client: bool) -> list[StepResult]:
         """One client from start to finish, on its OWN database connection

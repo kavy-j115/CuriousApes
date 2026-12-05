@@ -18,6 +18,7 @@ import psycopg2
 
 from src.analytics.customer_segments import get_customers_by_last_order_window
 from src.reports.convertway_export import export_customers_to_csv
+from src.privacy.access_log import log_access
 
 load_dotenv()
 
@@ -33,6 +34,9 @@ def main():
 
     conn = psycopg2.connect(os.environ["DATABASE_URL"])
     customers = get_customers_by_last_order_window(conn, args.client, args.min_days, args.max_days)
+    # Record the access BEFORE the file is written: no personal data leaves without a log entry.
+    log_access(conn, action="export_customer_segment", client_id=args.client, obj="customers",
+               row_count=len(customers), detail=f"last order {args.min_days}-{args.max_days} days ago, ConvertWay CSV")
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output_path = OUTPUT_DIR / f"{args.client}_winback_{args.min_days}_{args.max_days}d.csv"
