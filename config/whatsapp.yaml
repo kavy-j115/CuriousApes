@@ -13,7 +13,11 @@
 # Leave phone_number_id blank to keep WhatsApp disabled -- the pipeline
 # skips sending (not an error).
 
-phone_number_id: "1360522473811610"
+# Blank on purpose (2026-12-05): WhatsApp moved to the new Meta app and the real
+# number (Phone number ID 942418118964418, WABA 2897424317094441). The bot already
+# uses it via WHATSAPP_PHONE_NUMBER_ID on the server. Put 942418118964418 here only
+# once that WhatsApp account has a payment method and both templates are approved.
+phone_number_id: ""
 display_number: ""
 access_token_secret: agency.whatsapp.access_token
 alert_template: alert_notification
