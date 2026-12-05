@@ -42,9 +42,15 @@ export default function PrivacyPage() {
 
       <h2>How long we keep it</h2>
       <p>
-        While the app is installed we keep the data needed for your reports. If you uninstall the app, syncing stops immediately. Shopify then
-        asks us to erase your store&apos;s data 48 hours after uninstall, and we delete it, including stored orders, customers and reports.
+        We keep your store&apos;s data only for as long as the app is installed, because the reports need the full history. We do not keep it
+        for any other purpose and we do not keep it after you leave:
       </p>
+      <ul>
+        <li>While the app is installed: the data needed for your reports, alerts and customer lists.</li>
+        <li>If you uninstall the app: syncing stops immediately. Shopify then asks us to erase your store&apos;s data 48 hours after uninstall, and we delete it, including stored orders, customers and reports.</li>
+        <li>If a customer asks to be erased: we remove that customer&apos;s personal details (name, email, phone) when Shopify tells us, and within 30 days at the latest.</li>
+        <li>Encrypted backups of our database are kept for 30 days and then deleted automatically. Data we have erased therefore leaves our backups within 30 days.</li>
+      </ul>
 
       <h2>Customer requests</h2>
       <p>

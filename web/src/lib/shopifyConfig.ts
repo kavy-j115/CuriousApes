@@ -11,10 +11,10 @@ export function tokenSecretName(clientId: string): string {
 
 // Read-only scopes only (house rule: we never write to Shopify). Must match the scopes declared in
 // the app version in the dashboard; a scope requested here but not declared there is rejected.
-// read_all_orders is NOT here: add it (SHOPIFY_SCOPES) only once Shopify has approved it.
+// read_all_orders: approved by Shopify 2026-12-05 (full order history, not just 60 days).
 const DEFAULT_SCOPES = [
   // orders
-  "read_orders", "read_draft_orders", "read_fulfillments", "read_assigned_fulfillment_orders",
+  "read_orders", "read_all_orders", "read_draft_orders", "read_fulfillments", "read_assigned_fulfillment_orders",
   "read_merchant_managed_fulfillment_orders", "read_returns",
   // customers
   "read_customers", "read_customer_events", "read_customer_merge", "read_customer_data_erasure",

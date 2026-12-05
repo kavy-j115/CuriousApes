@@ -1,0 +1,9 @@
+[Unit]
+Description=CuriousApes encrypted database backup
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/curiousapes/deploy/backup_db.sh
+Nice=10

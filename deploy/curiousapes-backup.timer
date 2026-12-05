@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly CuriousApes database backup (04:30 UTC, after the 03:30 UTC pipeline)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
