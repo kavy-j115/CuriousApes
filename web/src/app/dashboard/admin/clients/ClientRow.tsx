@@ -16,6 +16,7 @@ import {
   approveInstalledClient,
   updateClientReportConfig,
   resetUserPassword,
+  createClientLogin,
   updateClientNotifications,
   updateClientConnections,
   setClientSyncEnabled,
@@ -134,6 +135,8 @@ export default function ClientRow({
   const [copied, setCopied] = useState(false);
   const [pending, startTransition] = useTransition();
   const [loginPassword, setLoginPassword] = useState<string | null>(null);
+  const [newLoginOpen, setNewLoginOpen] = useState(false);
+  const [newLoginEmail, setNewLoginEmail] = useState("");
   const [deleted, setDeleted] = useState(false);
   const router = useRouter();
   const [syncOpen, setSyncOpen] = useState(false);
@@ -217,6 +220,23 @@ export default function ClientRow({
           }),
         "Report settings saved"
       );
+    });
+  }
+
+  function handleCreateLogin() {
+    const email = newLoginEmail.trim();
+    if (!email) return;
+    startTransition(async () => {
+      const result = await createClientLogin(client.client_id, email);
+      if ("error" in result) {
+        notify(result.error, "error");
+        return;
+      }
+      setLoginPassword(result.tempPassword);
+      setNewLoginOpen(false);
+      setNewLoginEmail("");
+      notify(`Login created for ${result.email}`);
+      router.refresh();
     });
   }
 
@@ -404,6 +424,30 @@ export default function ClientRow({
             </div>
             <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-500">
               {clientLogin ?? "No client login"}
+              {!clientLoginId && !newLoginOpen && (
+                <button onClick={() => setNewLoginOpen(true)} disabled={pending} className="font-medium text-accent hover:underline disabled:opacity-50">
+                  Create login
+                </button>
+              )}
+              {!clientLoginId && newLoginOpen && (
+                <span className="inline-flex items-center gap-1.5">
+                  <input
+                    type="email"
+                    value={newLoginEmail}
+                    onChange={(e) => setNewLoginEmail(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleCreateLogin(); }}
+                    placeholder="client@brand.com"
+                    aria-label="Client login email"
+                    className="w-48 rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-xs text-zinc-200 focus:border-accent focus:outline-none"
+                  />
+                  <button onClick={handleCreateLogin} disabled={pending || !newLoginEmail.trim()} className="font-medium text-accent hover:underline disabled:opacity-50">
+                    Create
+                  </button>
+                  <button onClick={() => { setNewLoginOpen(false); setNewLoginEmail(""); }} className="text-zinc-500 hover:text-zinc-300">
+                    Cancel
+                  </button>
+                </span>
+              )}
               {clientLoginId && (
                 <button onClick={resetClientLoginPassword} disabled={pending} aria-label="Reset client password" title="Reset password" className="rounded p-1 text-zinc-500 hover:bg-zinc-900 hover:text-accent">
                   <KeyRound size={12} />

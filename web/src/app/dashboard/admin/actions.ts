@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { EMAIL_PATTERN, clientLoginsFor, createAccount as createAccountBase, makeTempPassword } from "@/lib/accounts";
 import { deleteClientEverything } from "@/lib/clientDeletion";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import type { ReportConfig } from "@/lib/reportColumns";
@@ -545,43 +546,10 @@ function normalizePhone(raw: string | null | undefined): string | null {
   return `+${digits}`;
 }
 
-function makeTempPassword(): string {
-  return crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-}
-
-async function createAccount(input: {
-  email: string;
-  display_name: string | null;
-  role: "admin" | "user" | "client";
-  clientIds: string[];
-  phone?: string | null;
-  team?: string | null;
-}): Promise<{ email: string; tempPassword: string }> {
-  const admin = getAdminClient();
-  const tempPassword = makeTempPassword();
-
-  const { data: created, error: createError } = await admin.auth.admin.createUser({
-    email: input.email,
-    password: tempPassword,
-    email_confirm: true,
-  });
-  if (createError || !created.user) {
-    throw new Error(createError?.message ?? "Failed to create the account.");
-  }
-
-  const { error: profileError } = await admin
-    .from("user_profiles")
-    .insert({ id: created.user.id, role: input.role, display_name: input.display_name, email: input.email, phone: input.phone ?? null, team: input.team ?? null, must_change_password: true });
-  if (profileError) throw new Error(profileError.message);
-
-  if (input.clientIds.length > 0) {
-    const { error: accessError } = await admin
-      .from("client_access")
-      .insert(input.clientIds.map((client_id) => ({ user_id: created.user!.id, client_id })));
-    if (accessError) throw new Error(accessError.message);
-  }
-
-  return { email: input.email, tempPassword };
+// A login with a temporary password (shown once); see lib/accounts.ts.
+async function createAccount(input: Omit<Parameters<typeof createAccountBase>[0], "password">): Promise<{ email: string; tempPassword: string }> {
+  const r = await createAccountBase(input);
+  return { email: r.email, tempPassword: r.tempPassword as string };
 }
 
 // Agency staff only (admin or user). A client's login is created from the
@@ -614,6 +582,26 @@ export async function createUser(formData: FormData) {
   revalidatePath("/dashboard/admin/permissions");
 
   return result;
+}
+
+// A client's own login for a client that has none yet (e.g. a store that installed from the Shopify App
+// Store, or one added without a login email). Returns the temporary password once.
+export async function createClientLogin(clientId: string, email: string): Promise<{ email: string; tempPassword: string } | { error: string }> {
+  await requireAdmin();
+  const clean = email.trim();
+  if (!EMAIL_PATTERN.test(clean)) return { error: "That email doesn't look valid." };
+  const admin = getAdminClient();
+  const { data: client } = await admin.from("clients").select("client_id, display_name").eq("client_id", clientId).maybeSingle();
+  if (!client) return { error: "Client not found." };
+  if ((await clientLoginsFor(clientId)).length > 0) return { error: "This client already has a login." };
+  try {
+    const login = await createAccount({ email: clean, display_name: (client.display_name as string) ?? null, role: "client", clientIds: [clientId] });
+    revalidatePath("/dashboard/admin/clients");
+    revalidatePath("/dashboard/admin/permissions");
+    return login;
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't create the login." };
+  }
 }
 
 // Lost or compromised password: sets a new temporary one (shown once to the

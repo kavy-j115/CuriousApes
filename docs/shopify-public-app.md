@@ -104,3 +104,15 @@ A store is only moved to the public app when it is reinstalled through it.
   model and share the install link directly.
 - **Listing visibility:** whether Shopify allows an unlisted public app (installed by link, not
   searchable) was not confirmed from its documentation.
+
+## Merchant sign-up and client logins (2026-12-05)
+
+- A store that installs from the App Store becomes a client "pending approval" (sync off). When the
+  merchant opens the app inside the Shopify admin (`/shopify-app`) and the store has no client login yet,
+  the page shows **Create your dashboard login**: brand name, email, password. The POST to `/shopify-app`
+  is trusted only with a valid Shopify session token for that store. It creates a `client` login for
+  this one store with the password the merchant chose (no forced change) and renames the client to the
+  brand. **Syncing still waits for an admin to click Approve** on the Clients page.
+- Adding a client by hand on the Clients page works as before (with or without a login email).
+- Any client without a login shows **Create login** on its row (email -> temporary password shown once).
+  Use it for the `demo-store` reviewer login given to Shopify's review.

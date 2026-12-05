@@ -5,6 +5,7 @@ import { SHOP_DOMAIN_PATTERN, buildInstallUrl, signState, verifyShopifyHmac } fr
 import { verifySessionToken } from "@/lib/shopifySession";
 import { getShopifyClientSecret, redirectUri, shopifyEnv } from "@/lib/shopifyConfig";
 import { APP_NAME } from "@/lib/appName";
+import { EMAIL_PATTERN, MIN_PASSWORD_LENGTH, clientLoginsFor, createAccount } from "@/lib/accounts";
 
 // The app's home inside the Shopify admin (the App URL's embedded view). A route handler, not a React
 // page, so that Shopify's app-bridge.js is the very first script in <head> as Shopify requires, and so
@@ -25,7 +26,7 @@ body{margin:0;background:#f6f6f7;color:#202223;font:14px/1.5 -apple-system,Blink
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 8px}p{margin:0 0 10px}ul{margin:0 0 4px;padding-left:20px}li{margin-bottom:4px}
 .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600}
 .ok{background:#cdfee1;color:#0c5132}.wait{background:#ffeab5;color:#5e4200}.off{background:#e4e5e7;color:#44474a}
-a{color:#005bd3}.muted{color:#6d7175}.btn{display:inline-block;background:#303030;color:#fff;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:600}
+a{color:#005bd3}.muted{color:#6d7175}label{display:block;font-weight:600;margin:10px 0 4px}input{box-sizing:border-box;width:100%;border:1px solid #8a8a8a;border-radius:8px;padding:8px 10px;font:inherit}button.btn{border:0;cursor:pointer;margin-top:14px}button.btn:disabled{opacity:.5}.err{color:#8e1f0b;margin-top:10px}.btn{display:inline-block;background:#303030;color:#fff;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:600}
 </style></head><body><div class="wrap">${body}</div></body></html>`;
   return new NextResponse(doc, {
     status,
@@ -107,8 +108,46 @@ export async function GET(request: NextRequest) {
     line = "Your store is connected. Reports start after syncing is switched on.";
   }
 
+  // A store that installed from the App Store has no dashboard login yet: let the merchant create one
+  // here (brand, email, password). Syncing still waits for an admin's approval.
+  const needsSignup = !client.paused_at && (await clientLoginsFor(client.client_id as string)).length === 0;
+  const signup = needsSignup
+    ? `<div class="card" id="signup"><h1>Create your dashboard login</h1>
+      <p class="muted">Your reports are shown on the ${esc(APP_NAME)} dashboard. Choose the login you will use there.</p>
+      <form id="signup-form" novalidate>
+        <label for="brand">Brand name</label><input id="brand" name="brand" maxlength="80" required value="${esc((client.display_name as string) ?? "")}">
+        <label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required>
+        <label for="password">Password (at least ${MIN_PASSWORD_LENGTH} characters)</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="${MIN_PASSWORD_LENGTH}" required>
+        <label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+        <button class="btn" type="submit" id="signup-btn">Create login</button>
+        <p class="err" id="signup-err" hidden></p>
+      </form></div>
+      <script>
+      (function(){
+        var f=document.getElementById("signup-form"),b=document.getElementById("signup-btn"),e=document.getElementById("signup-err");
+        function fail(m){e.textContent=m;e.hidden=false;b.disabled=false;}
+        f.addEventListener("submit",async function(ev){
+          ev.preventDefault();e.hidden=true;
+          var brand=f.brand.value.trim(),email=f.email.value.trim(),pw=f.password.value,cf=f.confirm.value;
+          if(!brand||!email){return fail("Please fill in your brand name and email.");}
+          if(pw.length<${MIN_PASSWORD_LENGTH}){return fail("The password needs at least ${MIN_PASSWORD_LENGTH} characters.");}
+          if(pw!==cf){return fail("The two passwords don't match.");}
+          b.disabled=true;
+          try{
+            var token=await window.shopify.idToken();
+            var r=await fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify({brand:brand,email:email,password:pw})});
+            var j=await r.json().catch(function(){return {};});
+            if(!r.ok||!j.ok){return fail(j.error||"Something went wrong. Please try again.");}
+            document.getElementById("signup").innerHTML='<h1>Your login is ready</h1><p>Sign in at <a href="${esc(siteUrl)}/login" target="_blank" rel="noopener">${esc(siteUrl.replace(/^https?:\/\//, ""))}/login</a> with <strong></strong>.</p><p class="muted">Your reports appear there once your reporting team has approved the store.</p>';
+            document.querySelector("#signup strong").textContent=email;
+          }catch(x){fail("Couldn't reach the server. Please try again.");}
+        });
+      })();
+      </script>`
+    : "";
+
   return html(
-    `<div class="card"><h1>${esc(APP_NAME)}</h1>
+    `${signup}<div class="card"><h1>${esc(APP_NAME)}</h1>
       <p>${badge}</p><p>${esc(line)}</p>
       ${lastUpdate ? `<p class="muted">Latest data update: ${esc(lastUpdate)}</p>` : ""}
       <p><a class="btn" href="${esc(siteUrl)}/login" target="_blank" rel="noopener">Open the reporting dashboard</a></p>
@@ -127,4 +166,61 @@ export async function GET(request: NextRequest) {
          <a href="${esc(siteUrl)}/support" target="_blank" rel="noopener">Support</a></p></div>`,
     apiKey
   );
+}
+
+// Merchant sign-up from the app home: creates the store's own client login (role "client", this one store,
+// password chosen by the merchant). Trust comes from Shopify's session token: only someone signed in to
+// that store's Shopify admin can get one. Syncing is not switched on here; an admin still approves.
+export async function POST(request: NextRequest) {
+  const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
+  let apiKey: string;
+  let secret: string;
+  try {
+    apiKey = shopifyEnv().clientId;
+    secret = await getShopifyClientSecret();
+  } catch {
+    return json({ error: "This app has not been fully configured yet." }, 500);
+  }
+
+  const auth = request.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  const shop = token ? verifySessionToken(token, secret, apiKey)?.shop : null;
+  if (!shop) return json({ error: "Please reopen the app from your Shopify admin and try again." }, 401);
+
+  let body: { brand?: unknown; email?: unknown; password?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Invalid request." }, 400);
+  }
+  const brand = typeof body.brand === "string" ? body.brand.trim().slice(0, 80) : "";
+  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+  if (!brand) return json({ error: "Please enter your brand name." }, 400);
+  if (!EMAIL_PATTERN.test(email)) return json({ error: "That email doesn't look valid." }, 400);
+  if (password.length < MIN_PASSWORD_LENGTH) return json({ error: `The password needs at least ${MIN_PASSWORD_LENGTH} characters.` }, 400);
+
+  const admin = getAdminClient();
+  const { data: client } = await admin
+    .from("clients")
+    .select("client_id, shopify_connected_at, paused_at")
+    .ilike("shopify_store_domain", shop)
+    .maybeSingle();
+  if (!client || !client.shopify_connected_at) return json({ error: "Your store isn't connected yet. Please reopen the app." }, 409);
+  if (client.paused_at) return json({ error: "Reporting for this store is paused. Please contact your reporting team." }, 409);
+  if ((await clientLoginsFor(client.client_id as string)).length > 0) {
+    return json({ error: "This store already has a dashboard login. Use it to sign in, or ask your reporting team to reset it." }, 409);
+  }
+
+  try {
+    await createAccount({ email, display_name: brand, role: "client", clientIds: [client.client_id as string], password });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    if (/already (been )?registered|already exists/i.test(msg)) {
+      return json({ error: "That email already has a login. Use a different email, or ask your reporting team to link it." }, 409);
+    }
+    return json({ error: "Couldn't create the login. Please try again." }, 500);
+  }
+  await admin.from("clients").update({ display_name: brand }).eq("client_id", client.client_id as string);
+  return json({ ok: true });
 }
