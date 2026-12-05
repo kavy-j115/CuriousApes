@@ -103,6 +103,45 @@ export async function createClientRecord(
   return { ok: true, login, loginError };
 }
 
+// Edit a client's basic details after it was added: the brand name, and the email of the client's
+// own login (if it has one). The client ID is the key every table uses, so it is not editable.
+// Returns the error instead of throwing (production Next.js hides thrown messages).
+export async function updateClientDetails(
+  clientId: string,
+  input: { displayName: string; loginEmail?: string }
+): Promise<{ ok: true } | { error: string }> {
+  try {
+    const { supabase } = await requireAdmin();
+    const displayName = input.displayName.trim().slice(0, 80);
+    if (!displayName) return { error: "Brand name can't be empty." };
+
+    const { error } = await supabase.from("clients").update({ display_name: displayName }).eq("client_id", clientId);
+    if (error) return { error: error.message };
+
+    const email = (input.loginEmail ?? "").trim().toLowerCase();
+    if (email) {
+      if (!EMAIL_PATTERN.test(email)) return { error: "That email doesn't look valid." };
+      const [login] = await clientLoginsFor(clientId);
+      if (!login) return { error: "This client has no login yet. Use Create login instead." };
+      if ((login.email ?? "").toLowerCase() !== email) {
+        const admin = getAdminClient();
+        const { error: authError } = await admin.auth.admin.updateUserById(login.id, { email, email_confirm: true });
+        if (authError) {
+          return { error: /already (been )?registered|already exists/i.test(authError.message) ? "That email already has a login." : authError.message };
+        }
+        const { error: profileError } = await admin.from("user_profiles").update({ email }).eq("id", login.id);
+        if (profileError) return { error: profileError.message };
+      }
+    }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Couldn't save." };
+  }
+  revalidatePath("/dashboard/admin/clients");
+  revalidatePath("/dashboard/admin/permissions");
+  revalidatePath("/dashboard", "layout");
+  return { ok: true };
+}
+
 // Changing the store domain invalidates an earlier connection (the stored
 // token belongs to the old store), so connected-at is cleared when it changes.
 export async function updateClientConnections(

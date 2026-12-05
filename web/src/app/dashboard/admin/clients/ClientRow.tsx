@@ -19,6 +19,7 @@ import {
   createClientLogin,
   updateClientNotifications,
   updateClientConnections,
+  updateClientDetails,
   setClientSyncEnabled,
   createShopifyInstallLink,
   setClientUserAccess,
@@ -100,7 +101,8 @@ export default function ClientRow({
   clientLoginId: string | null;
 }) {
   // One panel open at a time: opening a tab closes the others.
-  const [openTab, setOpenTab] = useState<"report" | "alerts" | "access" | "connections" | null>(null);
+  const [openTab, setOpenTab] = useState<"details" | "report" | "alerts" | "access" | "connections" | null>(null);
+  const detailsOpen = openTab === "details";
   const columnsOpen = openTab === "report";
   const notificationsOpen = openTab === "alerts";
   const accessOpen = openTab === "access";
@@ -128,6 +130,9 @@ export default function ClientRow({
   const [accessSelected, setAccessSelected] = useState<string[]>(permanentUserIds);
   const userLabel = (id: string) => users.find((u) => u.id === id)?.label ?? id;
   const accessDirty = accessSelected.length !== permanentUserIds.length || permanentUserIds.some((id) => !accessSelected.includes(id));
+  const [brandName, setBrandName] = useState(client.display_name);
+  const [loginEmail, setLoginEmail] = useState(clientLogin ?? "");
+  const [detailsError, setDetailsError] = useState<string | null>(null);
   const [storeDomain, setStoreDomain] = useState(client.shopify_store_domain ?? "");
   const [ga4Property, setGa4Property] = useState(client.ga4_property_id ?? "");
   const [installLink, setInstallLink] = useState<string | null>(null);
@@ -316,6 +321,19 @@ export default function ClientRow({
     });
   }
 
+  function saveDetails() {
+    setDetailsError(null);
+    startTransition(async () => {
+      const r = await updateClientDetails(client.client_id, { displayName: brandName, loginEmail: clientLoginId ? loginEmail : undefined });
+      if ("error" in r) {
+        setDetailsError(r.error);
+        return;
+      }
+      notify("Details saved");
+      router.refresh();
+    });
+  }
+
   function saveConnections() {
     setConnectionError(null);
     setInstallLink(null);
@@ -494,6 +512,7 @@ export default function ClientRow({
       </div>
 
       <div className="flex flex-wrap items-center gap-1 border-t border-zinc-900 px-3 py-2">
+        <Section open={detailsOpen} onClick={() => toggleTab("details")}>Details</Section>
         <Section open={columnsOpen} onClick={() => toggleTab("report")}>Report</Section>
         <Section open={notificationsOpen} onClick={() => toggleTab("alerts")}>Alerts and WhatsApp</Section>
         <Section open={accessOpen} onClick={() => toggleTab("access")}>Access ({listedAccess.length})</Section>
@@ -640,6 +659,39 @@ export default function ClientRow({
                 </div>
               </>
             )}
+        </div>
+      )}
+      {detailsOpen && (
+        <div className="border-t border-zinc-900 bg-black/50 px-4 py-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="text-xs text-zinc-400">
+              Brand name
+              <input
+                value={brandName}
+                onChange={(e) => setBrandName(e.target.value)}
+                maxLength={80}
+                className="mt-1 block w-60 rounded border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100"
+              />
+            </label>
+            <label className="text-xs text-zinc-400">
+              Client login email
+              <input
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                disabled={!clientLoginId}
+                placeholder={clientLoginId ? "client@brand.com" : "No client login yet"}
+                className="mt-1 block w-64 rounded border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 disabled:opacity-50"
+              />
+            </label>
+            <button onClick={saveDetails} disabled={pending || !brandName.trim()} className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50">
+              {pending ? "Saving…" : "Save"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            Client ID <span className="font-mono">{client.client_id}</span> can&apos;t be changed. Changing the login email changes where the client signs in; their password stays the same.
+          </p>
+          {detailsError && <p className="mt-2 text-xs text-status-bad">{detailsError}</p>}
         </div>
       )}
       {connectionsOpen && (
