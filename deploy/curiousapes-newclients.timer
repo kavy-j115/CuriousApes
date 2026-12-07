@@ -1,0 +1,10 @@
+[Unit]
+Description=Check every 10 minutes for newly approved stores that need their first sync
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=false
+Unit=curiousapes-newclients.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=CuriousApes first sync for newly approved stores
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/curiousapes
+ExecStart=/srv/curiousapes/venv/bin/python -m src.scheduler.sync_new_clients
+TimeoutStartSec=3h
+Nice=5

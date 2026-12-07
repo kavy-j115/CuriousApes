@@ -355,10 +355,14 @@ export async function removeMetaConnection(connectionId: string) {
 // fetched, but its credentials and stored history are kept, so it can be
 // reconnected later. (Deleting the client is the permanent option below.)
 // A store that installed the public app by itself is created "pending approval" (sync off). This
-// accepts it as a client; sync is still switched on separately.
+// accepts it as a client AND switches sync on; a timer on the server (deploy/curiousapes-newclients.timer)
+// then starts the store's first sync within about 10 minutes, without waiting for the daily run.
 export async function approveInstalledClient(clientId: string) {
   const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("clients").update({ pending_approval: false }).eq("client_id", clientId);
+  const { error } = await supabase
+    .from("clients")
+    .update({ pending_approval: false, sync_enabled: true })
+    .eq("client_id", clientId);
   if (error) throw new Error(error.message);
   revalidatePath("/dashboard", "layout");
 }
