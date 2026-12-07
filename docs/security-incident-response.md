@@ -12,7 +12,7 @@ Review this every six months and whenever the people below change. Last reviewed
 |---|---|---|
 | Incident lead (decides, coordinates, signs off) | Kavy Jain | kavy@curiousapes.in |
 | Technical responder (investigates, contains, fixes) | Kavy Jain | kavy@curiousapes.in |
-| Backup if neither is reachable within 2 hours | [NAME] | [PHONE / EMAIL] |
+| Backup if neither is reachable within 2 hours | Kavy Jain (single-person team; no separate backup yet) | kavy@curiousapes.in |
 
 Anyone who suspects an incident tells the incident lead immediately, by phone. Do not wait to be sure.
 
