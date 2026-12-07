@@ -2,8 +2,6 @@
 # Mirrors what is set in the Dev Dashboard version, plus the webhooks the dashboard form lacks.
 # Keep scopes in sync with DEFAULT_SCOPES in web/src/lib/shopifyConfig.ts. Read-only only.
 # read_all_orders was approved by Shopify on 2026-12-05.
-# Restricted scopes (sales-channel, payments, gift cards, pixels, customer merge/erasure, price rules) are NOT requested:
-# Shopify refused the install with failed_grant_with_invalid_scopes while they were on the list.
 
 client_id = "69032ea943b49c9c1f0b20fc60e65255"
 name = "CuriousApes"
@@ -11,7 +9,7 @@ application_url = "https://app.curiousapes.in/api/shopify/install"
 embedded = true
 
 [access_scopes]
-scopes = "read_orders,read_all_orders,read_draft_orders,read_fulfillments,read_assigned_fulfillment_orders,read_merchant_managed_fulfillment_orders,read_returns,read_customers,read_customer_events,read_products,read_inventory,read_locations,read_markets,read_locales,read_reports,read_analytics,read_marketing_events,read_discounts,read_shipping"
+scopes = "read_orders,read_all_orders,read_draft_orders,read_fulfillments,read_assigned_fulfillment_orders,read_merchant_managed_fulfillment_orders,read_returns,read_customers,read_customer_events,read_customer_merge,read_customer_data_erasure,read_products,read_inventory,read_locations,read_product_listings,read_publications,read_markets,read_locales,read_reports,read_analytics,read_marketing_events,read_pixels,read_discounts,read_price_rules,read_gift_cards,read_shipping,read_shopify_payments_payouts"
 use_legacy_install_flow = true
 
 [auth]

@@ -10,7 +10,7 @@ export default function TermsPage() {
 
       <h2>The service</h2>
       <p>
-        {APP_NAME} reads your Shopify store&apos;s data and presents reports, alerts and customer lists to you and to your marketing team. By installing the app you allow it to read your store&apos;s orders, customers, products and inventory, analytics and marketing data, and discount and shipping data. The access is read-only.
+        {APP_NAME} reads your Shopify store&apos;s data and presents reports, alerts and customer lists to you and to your marketing team. By installing the app you allow it to read your store&apos;s orders, customers, products and inventory, analytics and marketing data, and pricing, discount and payout data. The access is read-only.
       </p>
 
       <h2>Your responsibilities</h2>
