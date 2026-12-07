@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/appName";
 export const metadata = { title: "Privacy policy" };
 
-const CONTACT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+const CONTACT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "kavy@curiousapes.in";
 
 // DRAFT for legal review before the app is submitted: it describes what the app does today.
 export default function PrivacyPage() {

@@ -1,7 +1,7 @@
 import { APP_NAME } from "@/lib/appName";
 export const metadata = { title: "Support" };
 
-const CONTACT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+const CONTACT = process.env.NEXT_PUBLIC_SUPPORT_EMAIL || "kavy@curiousapes.in";
 
 export default function SupportPage() {
   return (
