@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
   // Opened inside the Shopify admin (embedded) -> the app's home page, not a new install.
   if (params.get("embedded") === "1" || params.get("id_token")) {
-    const target = new URL("/shopify-app", request.url);
+    const target = new URL("/shopify-app", shopifyEnv().siteUrl);
     params.forEach((v, k) => target.searchParams.set(k, v));
     return NextResponse.redirect(target);
   }
