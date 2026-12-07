@@ -17,14 +17,14 @@ const DEFAULT_SCOPES = [
   "read_orders", "read_all_orders", "read_draft_orders", "read_fulfillments", "read_assigned_fulfillment_orders",
   "read_merchant_managed_fulfillment_orders", "read_returns",
   // customers
-  "read_customers", "read_customer_events", "read_customer_merge", "read_customer_data_erasure",
+  "read_customers", "read_customer_events",
   // products and inventory
-  "read_products", "read_inventory", "read_locations", "read_product_listings", "read_publications",
+  "read_products", "read_inventory", "read_locations",
   "read_markets", "read_locales",
   // analytics and marketing
-  "read_reports", "read_analytics", "read_marketing_events", "read_pixels",
+  "read_reports", "read_analytics", "read_marketing_events",
   // pricing, discounts, money
-  "read_discounts", "read_price_rules", "read_gift_cards", "read_shipping", "read_shopify_payments_payouts",
+  "read_discounts", "read_shipping",
 ].join(",");
 
 export function shopifyEnv(): { clientId: string; scopes: string; siteUrl: string } {

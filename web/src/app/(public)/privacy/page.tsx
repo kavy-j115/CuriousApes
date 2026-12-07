@@ -20,10 +20,10 @@ export default function PrivacyPage() {
       <p>The app asks Shopify for read-only access. It has no permission to create, change or delete anything. The access covers:</p>
       <ul>
         <li>Orders: order numbers, dates, totals, discounts, payment and fulfillment status, the products ordered, draft orders, fulfillments and returns.</li>
-        <li>Customers: name, email address, phone number and city or state shown on orders, customer activity events and merged customer records, used to group repeat customers.</li>
-        <li>Products and inventory: product titles, product listings, inventory levels, store locations, sales channels (publications), markets and languages.</li>
-        <li>Store analytics and marketing: Shopify&apos;s own sales and visitor figures and reports, marketing events and the tracking pixels installed on the store.</li>
-        <li>Pricing and money: discounts and price rules, gift cards, shipping settings and Shopify Payments payouts, used to explain order totals and net sales in reports.</li>
+        <li>Customers: name, email address, phone number and city or state shown on orders, and customer activity events, used to group repeat customers.</li>
+        <li>Products and inventory: product titles, inventory levels, store locations, markets and languages.</li>
+        <li>Store analytics and marketing: Shopify&apos;s own sales and visitor figures and reports, and marketing events.</li>
+        <li>Pricing: discounts and shipping settings, used to explain order totals and net sales in reports.</li>
       </ul>
       <p>We use this data only to produce your reports, alerts and customer lists. We do not read payment card details.</p>
 
