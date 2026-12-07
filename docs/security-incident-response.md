@@ -4,14 +4,14 @@ Applies to CuriousApes (app.curiousapes.in), its database (Supabase), its server
 Droplet) and every integration (Shopify, Meta, WhatsApp). Answers Shopify's data-protection
 question "Do you have a security incident response policy?".
 
-Fill in the bracketed names before relying on this, and review it every six months.
+Review this every six months and whenever the people below change. Last reviewed: 2026-12-07.
 
 ## Roles
 
 | Role | Who | Contact |
 |---|---|---|
-| Incident lead (decides, coordinates, signs off) | [NAME] | [PHONE / EMAIL] |
-| Technical responder (investigates, contains, fixes) | [NAME] | [PHONE / EMAIL] |
+| Incident lead (decides, coordinates, signs off) | Kavy Jain | kavy@curiousapes.in |
+| Technical responder (investigates, contains, fixes) | Kavy Jain | kavy@curiousapes.in |
 | Backup if neither is reachable within 2 hours | [NAME] | [PHONE / EMAIL] |
 
 Anyone who suspects an incident tells the incident lead immediately, by phone. Do not wait to be sure.
