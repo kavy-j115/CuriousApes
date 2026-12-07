@@ -36,7 +36,7 @@ export default function PrivacyPage() {
 
       <h2>Where it is stored and who can see it</h2>
       <p>
-        Data is stored in an encrypted database hosted in India (AWS Mumbai region) with access limited by role. Only the staff of your reporting team
+        Data is stored in an encrypted database hosted in India (AWS Mumbai region) and processed by our application server in Bangalore, India, with access limited by role. Only the staff of your reporting team
         assigned to your store, and your own login, can see it. Access keys are kept in an encrypted vault, not in the code.
       </p>
 
@@ -47,7 +47,7 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li>While the app is installed: the data needed for your reports, alerts and customer lists.</li>
-        <li>If you uninstall the app: syncing stops immediately. Shopify then asks us to erase your store&apos;s data 48 hours after uninstall, and we delete it, including stored orders, customers and reports.</li>
+        <li>If you uninstall the app: Shopify revokes our access, so nothing more can be read from your store. Shopify then asks us to erase your store&apos;s data 48 hours after uninstall, and we delete it, including stored orders, customers and reports.</li>
         <li>If a customer asks to be erased: we remove that customer&apos;s personal details (name, email, phone) when Shopify tells us, and within 30 days at the latest.</li>
         <li>Encrypted backups of our database are kept for 30 days and then deleted automatically. Data we have erased therefore leaves our backups within 30 days.</li>
       </ul>

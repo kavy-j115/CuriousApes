@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
       <li>Discounts, gift cards, shipping settings and Shopify Payments payouts, to explain order totals.</li></ul>
       <p class="muted">The app only reads. It never creates, edits or deletes anything in your store.</p></div>
     <div class="card"><h2>Disconnect</h2>
-      <p>Uninstall the app any time from <strong>Settings &rsaquo; Apps and sales channels</strong> in your Shopify admin. Syncing stops immediately and your data is erased within 48 hours.</p>
+      <p>Uninstall the app any time from <strong>Settings &rsaquo; Apps and sales channels</strong> in your Shopify admin. Shopify then revokes our access, so nothing more can be read, and your data is erased within 48 hours.</p>
       <p><a href="${esc(siteUrl)}/privacy" target="_blank" rel="noopener">Privacy policy</a> &middot;
          <a href="${esc(siteUrl)}/terms" target="_blank" rel="noopener">Terms</a> &middot;
          <a href="${esc(siteUrl)}/support" target="_blank" rel="noopener">Support</a></p></div>`,

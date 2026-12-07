@@ -24,7 +24,7 @@ We hold no payment card data and request no address field from Shopify.
 6. **Secrets.** In Vault or the Droplet env file (mode 600); never in git; `.env*` files are git-ignored.
 7. **Transport and storage.** HTTPS only; database encrypted at rest by Supabase; backups encrypted with `age` before leaving the server.
 8. **Exports by staff.** Customer lists leave our systems only for the store's own marketing, through the logged export script, sent to the store's team. Exported files are deleted after use.
-9. **Erasure.** Shopify's `customers/redact` and `shop/redact` webhooks erase data; uninstall pauses syncing.
+9. **Erasure.** Shopify's `customers/redact` and `shop/redact` webhooks erase data; on uninstall Shopify revokes our token, so nothing more can be read.
 
 ## Preventing loss
 

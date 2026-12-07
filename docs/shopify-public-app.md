@@ -12,7 +12,7 @@ new app in the Shopify Dev Dashboard. It needs Shopify's App Store review.
 | **Expiring tokens** (access token ~1 h + refresh token ~90 days that rotates on every refresh) | callback stores a JSON pair when `SHOPIFY_EXPIRING_TOKENS=1`; `src/connectors/shopify_token.py` refreshes it in the pipeline, saves the new pair first, and takes a database lock so two runs never refresh the same store together |
 | Plain (non-expiring) tokens of today's custom apps keep working unchanged | same module: a secret that is not JSON is returned as is |
 | **Privacy webhooks** `customers/data_request`, `customers/redact`, `shop/redact` | `web/src/app/api/shopify/webhooks/route.ts` (HMAC-checked) |
-| `app/uninstalled` -> the client is paused (sync off, data kept) | same route |
+| `app/uninstalled` -> the client is paused (sync off, data kept) | same route; handler present but the topic is **not subscribed** (see below) |
 | Erasing a customer / a store | `redact_shopify_customer()` and `delete_client_completely()` (migrations 039, 029); log in table `privacy_requests` |
 | Public pages the listing links to | `/privacy`, `/terms`, `/support` (drafts: have them reviewed before submitting) |
 
@@ -33,7 +33,13 @@ Shopify requires every App Store app to have a UI merchants can open in the admi
   expired) or a signed query string. Not installed -> breaks out of the frame to the authorize page;
   installed -> status, what is read, how to disconnect, links to privacy/terms/support.
 - After approving access the store lands on `https://admin.shopify.com/store/<handle>/apps/<client id>`.
-- A store that uninstalled and installs again is un-paused and goes back to *pending approval*.
+- A store that uninstalled and installs again is un-paused and goes back to *pending approval* (only if it was
+  paused as `shopify_uninstalled`, which needs the `app/uninstalled` webhook; see the next note).
+- **`app/uninstalled` is not subscribed.** With the legacy install flow the app config only accepts the three
+  compliance topics, and registering it through the API would be a Shopify write. So an uninstall does not pause
+  the client by itself: Shopify revokes the token, later syncs fail with an error, and `shop/redact` erases the
+  store 48 hours after uninstall. Do NOT make the pipeline auto-pause on an HTTP 401: the Dev Dashboard IP
+  allowlist can also cause one when a run starts from a non-allowed machine. An admin pauses a store by hand if needed.
 - In the Dev Dashboard / Partner Dashboard: tick **Embed app in Shopify admin**.
 
 ## What you do in Shopify (not something code can do)
@@ -52,7 +58,7 @@ Shopify requires every App Store app to have a UI merchants can open in the admi
    put it in the app version until Shopify has approved it, or creating the version fails.
 4. **Webhooks** (set in the app's configuration, not through the API):
    - Compliance: `customers/data_request`, `customers/redact`, `shop/redact` -> `<site>/api/shopify/webhooks`
-   - `app/uninstalled` -> `<site>/api/shopify/webhooks`
+   - `app/uninstalled`: not possible in the app config with the legacy install flow (see the note under "Embedded app"); skip it
 5. **Listing**: name, description, icon, screenshots, **privacy policy URL** `<site>/privacy`, support
    URL `<site>/support`, emergency developer contact, and a **screencast** of installing and using it.
 6. **Submit for review** and answer the reviewer. Public apps must use expiring tokens (required for

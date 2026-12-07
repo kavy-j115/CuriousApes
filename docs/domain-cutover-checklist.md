@@ -16,7 +16,7 @@ Write `<site>` = `https://app.curiousapes.in` (no trailing slash).
 ## 3. Shopify app version (Dev Dashboard)
 - [ ] App URL: `<site>/api/shopify/install`
 - [ ] Allowed redirection URL: `<site>/api/shopify/callback`
-- [ ] Webhooks (compliance + `app/uninstalled`): `<site>/api/shopify/webhooks`
+- [ ] Webhooks (the three compliance topics only; `app/uninstalled` is not subscribed): `<site>/api/shopify/webhooks`
 - [ ] Listing: privacy `<site>/privacy`, support `<site>/support`
 - [ ] Scopes: paste the list from `DEFAULT_SCOPES` in `web/src/lib/shopifyConfig.ts`; "Embed app in Shopify admin" ticked.
 - [ ] Release the app version.

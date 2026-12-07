@@ -10,6 +10,10 @@ import { getShopifyClientSecret } from "@/lib/shopifyConfig";
 //   customers/redact        erase one customer's personal data -> redact_shopify_customer()
 //   shop/redact             erase a store (48 h after uninstall) -> deleteClientEverything()
 //   app/uninstalled         the merchant removed the app       -> the client is paused (sync off, data kept)
+//                           NOT subscribed today: the legacy install flow only allows compliance topics in the
+//                           app config, and subscribing through the API would be a Shopify write. The handler
+//                           stays so it works if the topic is ever delivered. Meanwhile an uninstall is covered
+//                           by Shopify revoking the token (later syncs fail) and by shop/redact 48 h later.
 // These are subscribed in the app's configuration in the Shopify Dev Dashboard, not through the
 // API, so nothing here ever writes to Shopify. Shopify retries on any non-2xx answer.
 
