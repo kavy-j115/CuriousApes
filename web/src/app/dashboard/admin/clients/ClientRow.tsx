@@ -13,7 +13,6 @@ import {
   deleteClientRecord,
   pauseClient,
   resumeClient,
-  approveInstalledClient,
   updateClientReportConfig,
   resetUserPassword,
   createClientLogin,
@@ -265,12 +264,6 @@ export default function ClientRow({
     });
   }
 
-  function handleApprove() {
-    startTransition(async () => {
-      await withToast(() => approveInstalledClient(client.client_id), "Approved -- switch Sync on when you are ready");
-    });
-  }
-
   function handleResume() {
     startTransition(async () => {
       try {
@@ -426,14 +419,6 @@ export default function ClientRow({
                 <Dot on={!!client.meta_ad_account_id} />
                 {client.meta_ad_account_id ? (client.meta_account_name ?? "Ad account linked") : "Meta not linked"}
               </Link>
-              {client.pending_approval && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Chip tone="warn">Installed from Shopify · awaiting approval</Chip>
-                  <button onClick={handleApprove} disabled={pending} className="font-medium text-accent hover:underline disabled:opacity-50">
-                    Approve
-                  </button>
-                </span>
-              )}
               {needsFirstSync && (
                 <button onClick={() => { setSyncDefault(client.backfill_from ?? null); setSyncOpen(true); }} className="font-medium text-accent hover:underline">
                   Sync now

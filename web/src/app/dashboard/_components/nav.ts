@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   Plug,
   ListChecks,
+  UserCircle,
 } from "lucide-react";
 import type { Role } from "@/lib/auth/profile";
 
@@ -47,6 +48,7 @@ export const MAIN_NAV: NavItem[] = [
   { label: "Reports", href: "/dashboard/reports", icon: FileBarChart, roles: ["admin", "user", "client"] },
   { label: "Comparisons", href: "/dashboard/comparisons", icon: GitCompare, roles: ["admin", "user", "client"] },
   { label: "Alerts", href: "/dashboard/alerts", icon: Bell, roles: ["admin", "user", "client"] },
+  { label: "Profile", href: "/dashboard/profile", icon: UserCircle, roles: ["admin", "user", "client"] },
   { label: "AI Report", href: "/dashboard/ai-report", icon: Sparkles, roles: ["admin", "user", "client"] },
   { label: "Segments", href: "/dashboard/segments", icon: Users2, roles: ["admin", "user"] },
   { label: "Tasks", href: "/dashboard/tasks", icon: ListChecks, roles: ["admin", "user"] },

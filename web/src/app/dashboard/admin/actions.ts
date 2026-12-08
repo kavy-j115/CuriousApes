@@ -74,11 +74,12 @@ export async function createClientRecord(
     return { error: e instanceof Error ? e.message : "Invalid connection details." };
   }
 
-  // sync_enabled is left at its database default (false): a new client is
-  // never fetched until it's switched on deliberately.
+  // Sync starts switched on, so a new client is fetched without an extra step; the Sync
+  // checkbox on its row still turns it off.
   const { error } = await supabase.from("clients").insert({
     client_id,
     display_name,
+    sync_enabled: true,
     alert_thresholds: Object.keys(thresholds).length > 0 ? thresholds : null,
     whatsapp_recipients: recipients,
     ...connections,

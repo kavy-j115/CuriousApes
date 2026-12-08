@@ -43,7 +43,7 @@ export default function CreateClientForm() {
       <form action={formAction} className="rounded-xl border border-zinc-800 bg-zinc-950">
         <div className="border-b border-zinc-900 px-5 py-4">
           <p className="text-sm font-semibold text-zinc-100">New client</p>
-          <p className="mt-0.5 text-xs text-zinc-500">Syncing stays off until you switch it on.</p>
+          <p className="mt-0.5 text-xs text-zinc-500">Syncing starts on; you can switch it off from the client row.</p>
         </div>
 
         <div className="grid gap-6 p-5 lg:grid-cols-3">
