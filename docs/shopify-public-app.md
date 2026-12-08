@@ -25,15 +25,15 @@ Shopify requires every App Store app to have a UI merchants can open in the admi
 (2.2.3), immediate OAuth after install (2.3.2) and a redirect to the app UI afterwards (2.3.3).
 
 - **App URL stays `<site>/api/shopify/install`.** Opened by Shopify for an install it verifies the
-  signature, creates a *pending approval* client for a store it has not seen (sync off, nothing fetched
-  until an admin clicks Approve on the Clients page) and starts OAuth. Opened inside the admin
+  signature, creates an ACTIVE client for a store it has not seen (sync on; the 2-minute new-store timer
+  starts its first sync, no approval step, per Shopify review 2.1.1) and starts OAuth. Opened inside the admin
   (`embedded=1` / `id_token`) it forwards to the app home.
 - **App home `<site>/shopify-app`**: a plain HTML page whose first script is Shopify's app-bridge.js. It
   trusts only a valid Shopify session token (JWT signed with the client secret, right audience, not
   expired) or a signed query string. Not installed -> breaks out of the frame to the authorize page;
   installed -> status, what is read, how to disconnect, links to privacy/terms/support.
 - After approving access the store lands on `https://admin.shopify.com/store/<handle>/apps/<client id>`.
-- A store that uninstalled and installs again is un-paused and goes back to *pending approval* (only if it was
+- A store that uninstalled and installs again is un-paused and resumes syncing, with the days away backfilled (only if it was
   paused as `shopify_uninstalled`, which needs the `app/uninstalled` webhook; see the next note).
 - **`app/uninstalled` is not subscribed.** With the legacy install flow the app config only accepts the three
   compliance topics, and registering it through the API would be a Shopify write. So an uninstall does not pause

@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
             var r=await fetch(location.pathname,{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+token},body:JSON.stringify({brand:brand,email:email,password:pw})});
             var j=await r.json().catch(function(){return {};});
             if(!r.ok||!j.ok){return fail(j.error||"Something went wrong. Please try again.");}
-            document.getElementById("signup").innerHTML='<h1>Your login is ready</h1><p>Sign in at <a href="${esc(siteUrl)}/login" target="_blank" rel="noopener">${esc(siteUrl.replace(/^https?:\/\//, ""))}/login</a> with <strong></strong>.</p><p class="muted">Your reports appear there once your reporting team has approved the store.</p>';
+            document.getElementById("signup").innerHTML='<h1>Your login is ready</h1><p>Sign in at <a href="${esc(siteUrl)}/login" target="_blank" rel="noopener">${esc(siteUrl.replace(/^https?:\/\//, ""))}/login</a> with <strong></strong>.</p><p class="muted">Your first reports appear there within about 15 minutes of installing.</p>';
             document.querySelector("#signup strong").textContent=email;
           }catch(x){fail("Couldn't reach the server. Please try again.");}
         });
@@ -173,7 +173,7 @@ export async function GET(request: NextRequest) {
 
 // Merchant sign-up from the app home: creates the store's own client login (role "client", this one store,
 // password chosen by the merchant). Trust comes from Shopify's session token: only someone signed in to
-// that store's Shopify admin can get one. Syncing is not switched on here; an admin still approves.
+// that store's Shopify admin can get one. Syncing is already on from the install.
 export async function POST(request: NextRequest) {
   const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { "cache-control": "no-store" } });
   let apiKey: string;
