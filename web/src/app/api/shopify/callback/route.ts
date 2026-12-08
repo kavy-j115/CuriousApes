@@ -106,12 +106,26 @@ export async function GET(request: NextRequest) {
     return page("Install failed", "The connection couldn't be saved. Please contact the agency.", 500);
   }
 
-  // A store that uninstalled and came back: un-pause it, but make it wait for approval again.
-  await admin
+  // A store that uninstalled and came back: un-pause it and resume syncing; the days it was away are
+  // backfilled by the pipeline (backfill_from = the day it was paused).
+  const { data: paused } = await admin
     .from("clients")
-    .update({ paused_at: null, pause_reason: null, pending_approval: true })
+    .select("paused_at")
     .eq("client_id", verified.clientId)
-    .eq("pause_reason", "shopify_uninstalled");
+    .eq("pause_reason", "shopify_uninstalled")
+    .maybeSingle();
+  if (paused?.paused_at) {
+    await admin
+      .from("clients")
+      .update({
+        paused_at: null,
+        pause_reason: null,
+        pending_approval: false,
+        sync_enabled: true,
+        backfill_from: String(paused.paused_at).slice(0, 10),
+      })
+      .eq("client_id", verified.clientId);
+  }
 
   // Land the merchant in the app's UI inside the Shopify admin (Shopify checks that authentication
   // ends in the app's UI, not a blank page).

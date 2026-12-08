@@ -66,7 +66,7 @@ export async function GET(request: NextRequest) {
   const admin = getAdminClient();
   const { data: client } = await admin
     .from("clients")
-    .select("client_id, display_name, sync_enabled, pending_approval, paused_at, shopify_connected_at")
+    .select("client_id, display_name, sync_enabled, pending_approval, paused_at, shopify_connected_at, initial_sync_done")
     .ilike("shopify_store_domain", shop)
     .maybeSingle();
 
@@ -103,13 +103,16 @@ export async function GET(request: NextRequest) {
   } else if (client.pending_approval) {
     badge = '<span class="badge wait">Setup in progress</span>';
     line = "Your store is connected. Reporting starts once your reporting team has approved it.";
+  } else if (client.sync_enabled && !client.initial_sync_done) {
+    badge = '<span class="badge wait">Syncing</span>';
+    line = "Your store is connected and your first reports are being prepared. They usually appear on your dashboard within about 15 minutes. Create your dashboard login below while you wait.";
   } else if (!client.sync_enabled) {
     badge = '<span class="badge wait">Connected</span>';
     line = "Your store is connected. Reports start after syncing is switched on.";
   }
 
   // A store that installed from the App Store has no dashboard login yet: let the merchant create one
-  // here (brand, email, password). Syncing still waits for an admin's approval.
+  // here (brand, email, password). Your reports start syncing as soon as the store is connected.
   const needsSignup = !client.paused_at && (await clientLoginsFor(client.client_id as string)).length === 0;
   const signup = needsSignup
     ? `<div class="card" id="signup"><h1>Create your dashboard login</h1>

@@ -1,10 +1,10 @@
 """Start the first sync for newly approved clients without waiting for the daily run.
 
-A timer on the Droplet runs this every 10 minutes. It looks for clients that are approved, not
+A timer on the Droplet runs this every 2 minutes. It looks for clients that are approved, not
 paused, have Sync switched on, and have not finished their first sync, then runs the normal
 pipeline for just those clients through run-pipeline.sh (same lock as the daily run, so two runs
 never overlap). A failing client is retried at most once an hour, so a broken store cannot hammer
-Shopify every 10 minutes.
+Shopify every 2 minutes.
 
 Read-only towards Shopify/Meta: the pipeline only fetches; this script only reads our own database.
 """
