@@ -36,7 +36,7 @@ type StoreRow = {
 
 // One plain-language status for the store, in the order a client would ask the questions:
 // is it connected, is it paused, has the first sync finished, is the data recent.
-function storeStatus(c: StoreRow, lastSynced: string | null): { tone: Tone; label: string; detail: string } {
+function storeStatus(c: StoreRow, lastSynced: string | null, latestOrder: string | null): { tone: Tone; label: string; detail: string } {
   if (!c.shopify_store_domain) {
     return { tone: "idle", label: "Not connected", detail: "No Shopify store is connected to this account yet." };
   }
@@ -54,13 +54,15 @@ function storeStatus(c: StoreRow, lastSynced: string | null): { tone: Tone; labe
   if (!c.initial_sync_done) {
     return { tone: "warn", label: "Syncing", detail: "Your first reports are being prepared. They usually appear within about 15 minutes." };
   }
-  if (!lastSynced) {
-    return { tone: "warn", label: "Waiting for data", detail: "The first sync finished but no data has arrived yet." };
+  if (!lastSynced && !latestOrder) {
+    return { tone: "warn", label: "Waiting for data", detail: "The first sync finished but this store has no orders to show yet." };
   }
-  const hours = (Date.now() - new Date(lastSynced).getTime()) / 3_600_000;
+  // Staleness can only be judged when the sales feed has a fetch time (it is empty until Shopify
+  // approves the app's protected customer data access); otherwise a finished first sync is enough.
+  const hours = lastSynced ? (Date.now() - new Date(lastSynced).getTime()) / 3_600_000 : 0;
   return hours > 48
     ? { tone: "warn", label: "Delayed", detail: "Data has not refreshed in over 2 days. Your reporting team has been alerted." }
-    : { tone: "good", label: "Up to date", detail: "Your store is syncing normally." };
+    : { tone: "good", label: "Up to date", detail: "Your store is connected and syncing normally." };
 }
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
@@ -69,7 +71,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const [profile, clients] = await Promise.all([getCurrentProfile(supabase), getClients()]);
   const selectedClient = await resolveSelectedClient(client, clients ?? []);
 
-  const [{ data: store }, shopifyLast, metaLast] = selectedClient
+  const [{ data: store }, shopifyLast, metaLast, latestOrderRow] = selectedClient
     ? await Promise.all([
         supabase
           .from("clients")
@@ -78,13 +80,15 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           .maybeSingle(),
         supabase.from("shopify_daily_sales").select("fetched_at").eq("client_id", selectedClient).order("fetched_at", { ascending: false }).limit(1),
         supabase.from("raw_meta_insights").select("fetched_at").eq("client_id", selectedClient).order("fetched_at", { ascending: false }).limit(1),
+        supabase.from("daily_business_metrics").select("order_date").eq("client_id", selectedClient).order("order_date", { ascending: false }).limit(1),
       ])
-    : [{ data: null }, { data: null }, { data: null }];
+    : [{ data: null }, { data: null }, { data: null }, { data: null }];
 
   const lastShopify = (shopifyLast.data?.[0]?.fetched_at as string | undefined) ?? null;
   const lastMeta = (metaLast.data?.[0]?.fetched_at as string | undefined) ?? null;
+  const latestOrder = (latestOrderRow.data?.[0]?.order_date as string | undefined) ?? null;
   const row = store as StoreRow | null;
-  const status = row ? storeStatus(row, lastShopify) : null;
+  const status = row ? storeStatus(row, lastShopify, latestOrder) : null;
 
   return (
     <div className="max-w-2xl">
@@ -110,8 +114,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <dl className="grid grid-cols-[9rem_1fr] gap-y-2 text-sm">
               <dt className="text-zinc-500">Shopify</dt>
               <dd className="text-zinc-200">{row.shopify_store_domain ? `Connected ${when(row.shopify_connected_at)}` : "Not connected"}</dd>
-              <dt className="text-zinc-500">Shopify last synced</dt>
-              <dd className="text-zinc-200">{when(lastShopify)}</dd>
+              <dt className="text-zinc-500">Latest order</dt>
+              <dd className="text-zinc-200">{latestOrder ? new Date(latestOrder).toLocaleDateString("en-IN", { dateStyle: "medium" }) : "No orders yet"}</dd>
               <dt className="text-zinc-500">Meta Ads</dt>
               <dd className="text-zinc-200">{row.meta_ad_account_id ? `Connected${lastMeta ? ` · last synced ${when(lastMeta)}` : ""}` : "Not connected"}</dd>
               <dt className="text-zinc-500">Google Analytics</dt>
