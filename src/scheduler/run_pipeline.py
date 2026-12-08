@@ -532,6 +532,11 @@ def main():
         if new_client:
             # How far back is chosen per client when it is added (0 = this month so far).
             cap_days = min(config.get("initial_backfill_days", 60), max_history)
+            # initial_backfill_days tops out at 60, so a store that granted read_all_orders and kept
+            # the default would otherwise miss everything older. Give those stores 6 months on the
+            # first sync.
+            if config.get("all_orders_access") and cap_days >= 60:
+                cap_days = min(180, max_history)
             if owed:  # the start date picked in the "Sync now" pop-up
                 client_since = max(owed.isoformat(), floor)
             elif cap_days == 0:
