@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { ensureClientForShop } from "@/lib/shopifyStores";
+import { firstSyncProblem, SYNC_PROBLEM_TEXT } from "@/lib/syncProblem";
 import { SHOP_DOMAIN_PATTERN, buildInstallUrl, signState, verifyShopifyHmac } from "@/lib/shopifyOAuth";
 import { verifySessionToken } from "@/lib/shopifySession";
 import { getShopifyClientSecret, redirectUri, shopifyEnv } from "@/lib/shopifyConfig";
@@ -95,6 +96,11 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   const lastUpdate = last?.fetched_at ? new Date(last.fetched_at as string).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : null;
 
+  const syncProblem =
+    client.sync_enabled && !client.initial_sync_done
+      ? await firstSyncProblem(admin, client.client_id as string, client.shopify_connected_at as string | null)
+      : null;
+
   let badge = '<span class="badge ok">Active</span>';
   let line = "Your store's reports are updated every morning.";
   if (client.paused_at) {
@@ -103,6 +109,9 @@ export async function GET(request: NextRequest) {
   } else if (client.pending_approval) {
     badge = '<span class="badge wait">Setup in progress</span>';
     line = "Your store is connected. Reporting starts once your reporting team has approved it.";
+  } else if (client.sync_enabled && !client.initial_sync_done && syncProblem) {
+    badge = `<span class="badge off">${esc(SYNC_PROBLEM_TEXT[syncProblem].label)}</span>`;
+    line = SYNC_PROBLEM_TEXT[syncProblem].detail;
   } else if (client.sync_enabled && !client.initial_sync_done) {
     badge = '<span class="badge wait">Syncing</span>';
     line = "Your store is connected and your first reports are being prepared. They usually appear on your dashboard within about 15 minutes. Create your dashboard login below while you wait.";

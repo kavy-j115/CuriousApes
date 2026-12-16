@@ -1,6 +1,7 @@
 import { getSupabase, getClients } from "@/lib/dashboardData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import { getCurrentProfile } from "@/lib/auth/profile";
+import { firstSyncProblem, SYNC_PROBLEM_TEXT, type SyncProblem } from "@/lib/syncProblem";
 
 type Tone = "good" | "warn" | "bad" | "idle";
 
@@ -36,7 +37,12 @@ type StoreRow = {
 
 // One plain-language status for the store, in the order a client would ask the questions:
 // is it connected, is it paused, has the first sync finished, is the data recent.
-function storeStatus(c: StoreRow, lastSynced: string | null, latestOrder: string | null): { tone: Tone; label: string; detail: string } {
+function storeStatus(
+  c: StoreRow,
+  lastSynced: string | null,
+  latestOrder: string | null,
+  problem: SyncProblem
+): { tone: Tone; label: string; detail: string } {
   if (!c.shopify_store_domain) {
     return { tone: "idle", label: "Not connected", detail: "No Shopify store is connected to this account yet." };
   }
@@ -50,6 +56,9 @@ function storeStatus(c: StoreRow, lastSynced: string | null, latestOrder: string
   }
   if (!c.sync_enabled) {
     return { tone: "idle", label: "Connected, sync off", detail: "Your store is connected but syncing is switched off, so reports are not updating." };
+  }
+  if (!c.initial_sync_done && problem) {
+    return { tone: "bad", ...SYNC_PROBLEM_TEXT[problem] };
   }
   if (!c.initial_sync_done) {
     return { tone: "warn", label: "Syncing", detail: "Your first reports are being prepared. They usually appear within about 15 minutes." };
@@ -88,7 +97,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const lastMeta = (metaLast.data?.[0]?.fetched_at as string | undefined) ?? null;
   const latestOrder = (latestOrderRow.data?.[0]?.order_date as string | undefined) ?? null;
   const row = store as StoreRow | null;
-  const status = row ? storeStatus(row, lastShopify, latestOrder) : null;
+  const problem =
+    row && selectedClient && !row.initial_sync_done ? await firstSyncProblem(supabase, selectedClient, row.shopify_connected_at) : null;
+  const status = row ? storeStatus(row, lastShopify, latestOrder, problem) : null;
 
   return (
     <div className="max-w-2xl">

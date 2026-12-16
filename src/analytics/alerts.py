@@ -117,7 +117,7 @@ def save_sync_failure_alert(conn, client_id: str, alert_date, step_name: str, er
         """
         INSERT INTO alerts (client_id, alert_date, alert_type, message)
         VALUES (%s, %s, %s, %s)
-        ON CONFLICT (client_id, alert_date, alert_type) DO UPDATE SET message = EXCLUDED.message;
+        ON CONFLICT (client_id, alert_date, alert_type) DO UPDATE SET message = EXCLUDED.message, created_at = now();
         """,
         (client_id, alert_date, alert_type, f"{step_name} failed: {error_detail}"),
     )
