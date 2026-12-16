@@ -68,9 +68,16 @@ def _refresh(conn, secret_name: str, store_domain: str, bundle: dict, now: datet
     except (KeyError, ValueError):
         pass
 
+    # Shopify's refresh grant needs grant_type=refresh_token (without it the call is a 400), sent
+    # form-encoded as in their docs.
     response = requests.post(
         f"https://{store_domain}/admin/oauth/access_token",
-        json={"client_id": client_id, "client_secret": client_secret, "refresh_token": refresh_token},
+        data={
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+        },
         headers={"Accept": "application/json"},
         timeout=30,
     )
