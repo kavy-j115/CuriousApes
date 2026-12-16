@@ -54,6 +54,16 @@ def _fresh(bundle: dict, now: datetime) -> bool:
         return False
 
 
+def _why(response) -> str:
+    """Shopify's own error code/description from a failed refresh (never contains our secrets)."""
+    try:
+        body = response.json()
+        parts = [str(body.get(k)) for k in ("error", "error_description", "errors") if body.get(k)]
+        return ": " + " - ".join(parts)[:200] if parts else ""
+    except (ValueError, AttributeError):
+        return ""
+
+
 def _refresh(conn, secret_name: str, store_domain: str, bundle: dict, now: datetime) -> dict:
     client_id = get_secret(conn, CLIENT_ID_SECRET)
     client_secret = get_secret(conn, CLIENT_SECRET_SECRET)
@@ -83,7 +93,8 @@ def _refresh(conn, secret_name: str, store_domain: str, bundle: dict, now: datet
     )
     if not response.ok:
         raise ShopifyTokenError(
-            f"Shopify refused to refresh the token (HTTP {response.status_code}); the store may need to be reinstalled."
+            f"Shopify refused to refresh the token (HTTP {response.status_code}{_why(response)}); "
+            "the store may need to be reinstalled."
         )
     body = response.json()
     if not body.get("access_token") or not body.get("refresh_token"):
