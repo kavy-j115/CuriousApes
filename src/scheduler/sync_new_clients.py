@@ -32,6 +32,10 @@ def pending_clients(conn) -> list[str]:
               AND paused_at IS NULL
               AND COALESCE(pending_approval, false) = false
               AND COALESCE(initial_sync_done, false) = false
+              -- A Shopify store's row exists from the moment the install starts, but its token only
+              -- arrives when the merchant finishes approving. Syncing before that fails and the
+              -- hourly retry limit would then delay the real first sync until the token had expired.
+              AND (shopify_store_domain IS NULL OR shopify_connected_at IS NOT NULL)
             ORDER BY client_id;
             """
         )
