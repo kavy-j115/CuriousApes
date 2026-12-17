@@ -23,11 +23,12 @@ STATE_FILE = Path("/tmp/curiousapes-newclients-attempts.json")
 LAUNCHER = Path(__file__).resolve().parents[2] / "run-pipeline.sh"
 
 
-def pending_clients(conn) -> list[str]:
+def pending_clients(conn) -> dict[str, float]:
+    """Client id -> when its Shopify token was last saved (epoch seconds, 0 if none)."""
     with conn.cursor() as cur:
         cur.execute(
             """
-            SELECT client_id FROM clients
+            SELECT client_id, COALESCE(EXTRACT(EPOCH FROM shopify_connected_at), 0) FROM clients
             WHERE sync_enabled
               AND paused_at IS NULL
               AND COALESCE(pending_approval, false) = false
@@ -39,7 +40,7 @@ def pending_clients(conn) -> list[str]:
             ORDER BY client_id;
             """
         )
-        return [r[0] for r in cur.fetchall()]
+        return {r[0]: float(r[1]) for r in cur.fetchall()}
 
 
 def main() -> int:
@@ -61,7 +62,9 @@ def main() -> int:
     except Exception:
         attempts = {}
     now = time.time()
-    due = [c for c in ids if now - attempts.get(c, 0) >= RETRY_AFTER_SECONDS]
+    # Due when the hourly limit has passed, or when the merchant (re)installed since the last try:
+    # a reinstall brings a fresh token, so waiting out the old failure's hour would only delay it.
+    due = [c for c, connected in ids.items() if now - attempts.get(c, 0) >= RETRY_AFTER_SECONDS or connected > attempts.get(c, 0)]
     if not due:
         return 0
     for c in due:
