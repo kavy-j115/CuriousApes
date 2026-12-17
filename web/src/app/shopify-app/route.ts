@@ -158,9 +158,20 @@ export async function GET(request: NextRequest) {
       </script>`
     : "";
 
+  // Shopify's remedy for a refused refresh token is a fresh OAuth round trip when the merchant reopens
+  // the app: one click here, no uninstall needed. It brings a new token pair and restarts the first sync.
+  const reconnect =
+    syncProblem === "token"
+      ? (() => {
+          const { scopes } = shopifyEnv();
+          const url = buildInstallUrl({ shop, clientId: apiKey, scopes, redirectUri: redirectUri(), state: signState(client.client_id as string, secret) });
+          return `<p><a class="btn" href="${esc(url)}" target="_top">Reconnect your store</a></p>`;
+        })()
+      : "";
+
   return html(
     `${signup}<div class="card"><h1>${esc(APP_NAME)}</h1>
-      <p>${badge}</p><p>${esc(line)}</p>
+      <p>${badge}</p><p>${esc(line)}</p>${reconnect}
       ${lastUpdate ? `<p class="muted">Latest data update: ${esc(lastUpdate)}</p>` : ""}
       <p><a class="btn" href="${esc(siteUrl)}/login" target="_blank" rel="noopener">Open the reporting dashboard</a></p>
       <p class="muted">The dashboard is for your reporting team and opens in a new tab.</p></div>

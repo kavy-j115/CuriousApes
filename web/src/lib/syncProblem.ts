@@ -33,7 +33,7 @@ export const SYNC_PROBLEM_TEXT: Record<Exclude<SyncProblem, null>, { label: stri
   token: {
     label: "Sync problem",
     detail:
-      "We could not get access to your store. Please remove the app from your Shopify admin (Settings, Apps) and install it again; your reports then start within a few minutes.",
+      "We could not get access to your store. Open the app from your Shopify admin and choose Reconnect (if you removed the app, install it again). Your reports then start within a few minutes.",
   },
   sync: {
     label: "Sync problem",
