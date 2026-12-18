@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getProfile, getClients } from "@/lib/dashboardData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import DashboardShell from "./_components/DashboardShell";
+import { isPasswordLocked } from "@/lib/auth/lockedLogins";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Fetched together (and shared with the page below via request-scoped
@@ -17,8 +18,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   // A temporary password (new account, or reset by an admin) must be replaced
-  // before anything else is shown.
-  if (profile.must_change_password) {
+  // before anything else is shown. Not for a password-locked shared login (the
+  // review account): it can't change its password, so an admin reset is final.
+  if (profile.must_change_password && !isPasswordLocked(profile.email)) {
     redirect("/change-password");
   }
 

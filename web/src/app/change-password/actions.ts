@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { isPasswordLocked } from "@/lib/auth/lockedLogins";
 
 const MIN_PASSWORD_LENGTH = 10;
 
@@ -27,6 +28,7 @@ export async function changePassword(_prev: State, formData: FormData): Promise<
   const userId = claims?.claims?.sub as string | undefined;
   const email = claims?.claims?.email as string | undefined;
   if (!userId || !email) redirect("/login");
+  if (isPasswordLocked(email)) return { error: "The password for this shared test account can't be changed." };
 
   const { error: verifyError } = await supabase.auth.signInWithPassword({ email, password: current });
   if (verifyError) return { error: "The current password is wrong." };

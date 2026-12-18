@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import { ROLE_THEME } from "@/lib/roleTheme";
 import type { Profile } from "@/lib/auth/profile";
+import { isPasswordLocked } from "@/lib/auth/lockedLogins";
 
 export default function ProfileMenu({ profile }: { profile: Profile }) {
   const [open, setOpen] = useState(false);
@@ -54,9 +55,11 @@ export default function ProfileMenu({ profile }: { profile: Profile }) {
           >
             App tour
           </button>
-          <Link href="/change-password" className="block w-full rounded px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-zinc-900">
-            Change password
-          </Link>
+          {!isPasswordLocked(profile.email) && (
+            <Link href="/change-password" className="block w-full rounded px-3 py-1.5 text-left text-sm text-zinc-300 hover:bg-zinc-900">
+              Change password
+            </Link>
+          )}
           <form action={logout}>
             <button
               type="submit"
