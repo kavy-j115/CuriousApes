@@ -1,5 +1,5 @@
 import { DollarSign, Users, ShoppingCart, Receipt, Repeat, UserPlus, UserCheck, TrendingUp } from "lucide-react";
-import { getClients, lastCompleteDay, shiftDate } from "@/lib/dashboardData";
+import { getClients, getSupabase, lastCompleteDay, shiftDate, todayIn } from "@/lib/dashboardData";
 import { getCachedDashboardData } from "@/lib/cachedData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import { computeTotal, ReportRow, fmtNum } from "@/lib/reportMath";
@@ -56,7 +56,18 @@ export default async function DashboardHomePage({
   // Cached for a few minutes (the data only changes with the daily sync); only a client
   // from the user's own list is ever read this way -- see lib/cachedData.ts.
   if (!selected) return <p className="text-sm text-zinc-500">No data for this client.</p>;
-  const dash = await getCachedDashboardData(selectedClient, clients, prevFrom, rangeFrom, rangeTo);
+  // Today so far is read fresh (not cached) and kept apart from the report figures, which only
+  // ever count complete days. The 15-minute sync keeps it current.
+  const supabase = await getSupabase();
+  const [dash, { data: todayRow }] = await Promise.all([
+    getCachedDashboardData(selectedClient, clients, prevFrom, rangeFrom, rangeTo),
+    supabase
+      .from("daily_business_metrics")
+      .select("order_count, total_sales, units_sold")
+      .eq("client_id", selectedClient)
+      .eq("order_date", todayIn(selected.timezone))
+      .maybeSingle(),
+  ]);
   const data = dash.metrics;
   const totalCustomerCount = dash.totalCustomers;
   const repeatCustomerCount = dash.repeatCustomers;
@@ -101,6 +112,25 @@ export default async function DashboardHomePage({
           </div>
         </div>
       </div>
+
+      <section className="mb-6 rounded-lg border border-zinc-900 p-4" aria-label="Today so far">
+        <p className="text-sm font-semibold text-zinc-100">Today so far</p>
+        <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
+          {[
+            ["Orders", todayRow?.order_count ?? 0],
+            ["Total sales", todayRow?.total_sales ?? 0],
+            ["Units sold", todayRow?.units_sold ?? 0],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-zinc-500">{label}</dt>
+              <dd className="text-lg font-semibold text-zinc-50">{fmtNum(value)}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-3 text-xs text-zinc-500">
+          Refreshes from Shopify every 15 minutes. Today is not included in the figures below until the day is complete.
+        </p>
+      </section>
 
       <div data-tour="dash-tiles" className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile icon={DollarSign} label="Gross Sales" value={fmtNum(revenue)} deltaPct={pctChange(revenue, prevRevenue)} />
