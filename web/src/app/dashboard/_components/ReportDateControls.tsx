@@ -8,7 +8,9 @@ import { Calendar } from "lucide-react";
 function isoDaysAgo(n: number): string {
   const d = new Date();
   d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
+  // The viewer's own calendar date: toISOString() is UTC, a day behind in India before 05:30.
+  const pad = (v: number) => String(v).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 // Everything stops at yesterday: the current day is left out until it is whole.
@@ -23,6 +25,34 @@ const PRESETS: { label: string; from: () => string; to: () => string }[] = [
   { label: "30D", from: () => isoDaysAgo(30), to: () => YESTERDAY() },
   { label: "90D", from: () => isoDaysAgo(90), to: () => YESTERDAY() },
 ];
+
+// The two boxes are only a draft until Apply: a date input reports every keystroke (year 0002,
+// 0020, ...) and one box alone is not a range, so navigating on each change showed wrong ranges.
+function CustomRange({ from, to, onApply }: { from: string; to: string; onApply: (from: string, to: string) => void }) {
+  const [start, setStart] = useState(from);
+  const [end, setEnd] = useState(to);
+  const max = YESTERDAY();
+  const valid = start >= "2000-01-01" && end >= start && end <= max;
+  const inputClass =
+    "rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 focus:border-zinc-600 focus:outline-none";
+
+  return (
+    <form
+      className="flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) onApply(start, end);
+      }}
+    >
+      <input type="date" max={max} value={start} onChange={(e) => setStart(e.target.value)} className={inputClass} aria-label="From date" />
+      <span className="text-zinc-600">–</span>
+      <input type="date" max={max} value={end} onChange={(e) => setEnd(e.target.value)} className={inputClass} aria-label="To date" />
+      <button type="submit" disabled={!valid} className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40">
+        Apply
+      </button>
+    </form>
+  );
+}
 
 // Client selection lives in the top bar's ClientDropdown now, so this only
 // handles the date range -- copies the existing searchParams forward
@@ -54,8 +84,9 @@ export default function ReportDateControls({ defaultRange = "month" }: { default
     nav(`${pathname}?${params.toString()}`);
   }
 
-  const inputClass =
-    "rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 focus:border-zinc-600 focus:outline-none";
+  // What the page is showing now, so the custom boxes never start empty.
+  const shownFrom = from || (defaultRange === "30d" ? isoDaysAgo(30) : monthStart());
+  const shownTo = to || from || YESTERDAY();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -101,9 +132,7 @@ export default function ReportDateControls({ defaultRange = "month" }: { default
 
       {(customOpen || (from && !activePreset)) && (
         <div className="flex items-center gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1">
-          <input type="date" max={YESTERDAY()} value={from} onChange={(e) => navigate({ from: e.target.value })} className={inputClass} aria-label="From date" />
-          <span className="text-zinc-600">–</span>
-          <input type="date" max={YESTERDAY()} value={to} onChange={(e) => navigate({ to: e.target.value })} className={inputClass} aria-label="To date" />
+          <CustomRange key={`${shownFrom}|${shownTo}`} from={shownFrom} to={shownTo} onApply={(f, t) => navigate({ from: f, to: t })} />
           {(from || to) && (
             <button
               onClick={() => {
