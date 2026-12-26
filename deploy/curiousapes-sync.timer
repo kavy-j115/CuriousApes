@@ -1,0 +1,10 @@
+[Unit]
+Description=Fetch new and changed Shopify orders every 15 minutes
+
+[Timer]
+OnCalendar=*:7/15
+Persistent=false
+Unit=curiousapes-sync.service
+
+[Install]
+WantedBy=timers.target

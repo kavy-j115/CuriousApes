@@ -1,0 +1,12 @@
+[Unit]
+Description=CuriousApes: fetch new and changed Shopify orders
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/curiousapes
+ExecStart=/srv/curiousapes/venv/bin/python -m src.scheduler.sync_recent
+TimeoutStartSec=30min
+Nice=5

@@ -16,7 +16,8 @@ from src.connectors.shopify import fetch_orders, fetch_orders_bulk
 BATCH_SIZE = 250
 
 
-def sync_orders(conn, client_id: str, store_domain: str, access_token: str, created_at_min: str | None = None, bulk: bool = False) -> int:
+def sync_orders(conn, client_id: str, store_domain: str, access_token: str, created_at_min: str | None = None, bulk: bool = False,
+                updated_at_min: str | None = None) -> int:
     """Returns the number of orders written. bulk=True uses Shopify's bulk export
     (for a big backfill); if that fails it falls back to normal paging."""
     cur = conn.cursor()
@@ -52,7 +53,7 @@ def sync_orders(conn, client_id: str, store_domain: str, access_token: str, crea
                 if batch or count:  # already writing: don't repeat orders half way
                     raise
                 print(f"  bulk export failed ({e}); falling back to paging")
-        yield from fetch_orders(store_domain, access_token, created_at_min)
+        yield from fetch_orders(store_domain, access_token, created_at_min, updated_at_min)
 
     for order in orders_iter():
         order_id = _numeric_id(order["id"])  # Shopify's GraphQL global ID, e.g. "gid://shopify/Order/123"

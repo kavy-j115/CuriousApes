@@ -179,7 +179,7 @@ def _run_bulk_export(store_domain: str, access_token: str, created_at_min: str, 
     yield from orders.values()
 
 
-def fetch_orders(store_domain: str, access_token: str, created_at_min: str | None = None):
+def fetch_orders(store_domain: str, access_token: str, created_at_min: str | None = None, updated_at_min: str | None = None):
     """Yields raw order dicts (one per Shopify order), handling pagination.
 
     created_at_min: a date or ISO 8601 timestamp. When set, only orders CREATED
@@ -188,7 +188,14 @@ def fetch_orders(store_domain: str, access_token: str, created_at_min: str | Non
     to filter on updated_at, which pulled in old orders that merely changed
     recently and left older days only partially filled.)
     """
-    query_filter = f"created_at:>='{created_at_min}'" if created_at_min else None
+    # updated_at_min is for the frequent sync only: it picks up new orders AND later changes
+    # (paid, fulfilled, refunded) to older ones, within the created_at window.
+    filters = []
+    if created_at_min:
+        filters.append(f"created_at:>='{created_at_min}'")
+    if updated_at_min:
+        filters.append(f"updated_at:>='{updated_at_min}'")
+    query_filter = " AND ".join(filters) or None
     cursor = None
 
     while True:
