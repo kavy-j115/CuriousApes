@@ -48,7 +48,9 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname === "/api/shopify/callback" ||
     request.nextUrl.pathname === "/api/shopify/install" ||
     request.nextUrl.pathname === "/api/shopify/webhooks" || // Shopify's signed privacy / uninstall webhooks
-    request.nextUrl.pathname === "/shopify-app"; // the app's home inside the Shopify admin (checks Shopify's own signature)
+    request.nextUrl.pathname === "/shopify-app" || // the app's home inside the Shopify admin (checks Shopify's own signature)
+    request.nextUrl.pathname === "/shopify-app/open" || // its dashboard button (checks Shopify's session token)
+    request.nextUrl.pathname === "/shopify-app/enter"; // and the one-time sign-in that button opens
   // The public pages Shopify's app listing links to (privacy policy, terms, support).
   const isPublicInfoPage = ["/privacy", "/terms", "/support", "/connected"].includes(request.nextUrl.pathname);
   // Meta's WhatsApp webhook: no session, the route checks Meta's HMAC signature.

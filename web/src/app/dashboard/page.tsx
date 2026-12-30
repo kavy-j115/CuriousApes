@@ -1,5 +1,5 @@
 import { DollarSign, Users, ShoppingCart, Receipt, Repeat, UserPlus, UserCheck, TrendingUp } from "lucide-react";
-import { getClients, getSupabase, lastCompleteDay, shiftDate, todayIn } from "@/lib/dashboardData";
+import { getClients, getSupabase, shiftDate, todayIn } from "@/lib/dashboardData";
 import { getCachedDashboardData } from "@/lib/cachedData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import { computeTotal, ReportRow, fmtNum } from "@/lib/reportMath";
@@ -39,10 +39,9 @@ export default async function DashboardHomePage({
   }
 
   // The range shown: the one picked in the date controls, otherwise the store's
-  // last 30 COMPLETE days (ending yesterday in its own time zone -- today is left
-  // out until it is whole). The comparison period is the same number of days
-  // immediately before it.
-  const lastDay = lastCompleteDay(selected?.timezone);
+  // last 30 days ending today (in its own time zone; today's figures are so far).
+  // The comparison period is the same number of days immediately before it.
+  const lastDay = todayIn(selected?.timezone);
   const hasRange = !!from && DATE_RE.test(from);
   const pickedTo = hasRange ? (to && DATE_RE.test(to) && to >= from ? to : from) : lastDay;
   const rangeTo = pickedTo > lastDay ? lastDay : pickedTo;
@@ -53,11 +52,10 @@ export default async function DashboardHomePage({
 
   // One parallel batch: every query only needs selectedClient, so none
   // should wait on another (each is a separate trip to the database).
-  // Cached for a few minutes (the data only changes with the daily sync); only a client
+  // Cached for a minute (orders sync every 15 minutes); only a client
   // from the user's own list is ever read this way -- see lib/cachedData.ts.
   if (!selected) return <p className="text-sm text-zinc-500">No data for this client.</p>;
-  // Today so far is read fresh (not cached) and kept apart from the report figures, which only
-  // ever count complete days. The 15-minute sync keeps it current.
+  // Today so far is read fresh (not cached), whatever range is picked. The 15-minute sync keeps it current.
   const supabase = await getSupabase();
   const [dash, { data: todayRow }] = await Promise.all([
     getCachedDashboardData(selectedClient, clients, prevFrom, rangeFrom, rangeTo),
@@ -128,7 +126,7 @@ export default async function DashboardHomePage({
           ))}
         </dl>
         <p className="mt-3 text-xs text-zinc-500">
-          Refreshes from Shopify every 15 minutes. Today is not included in the figures below until the day is complete.
+          Refreshes from Shopify every 15 minutes. Today is still in progress, so its figures will grow.
         </p>
       </section>
 

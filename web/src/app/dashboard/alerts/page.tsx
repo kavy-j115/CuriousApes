@@ -42,15 +42,21 @@ export default async function AlertsPage({
         .limit(100)
     : { data: [] };
 
+  // Until Shopify approves protected customer data it refuses the analytics report on every store.
+  // Orders still sync and nothing is wrong with the store, so that one refusal is not listed as a failure.
+  const shown = (alerts ?? []).filter(
+    (a) => !(a.alert_type === "sync_failure_shopify_analytics" && a.message.includes("protected customer data")),
+  );
+
   return (
     <div className="max-w-3xl">
       <h1 className="mb-6 text-xl font-semibold text-zinc-50">Alerts</h1>
-      {(!alerts || alerts.length === 0) && (
+      {shown.length === 0 && (
         <p className="text-sm text-zinc-500">No alerts for this client yet.</p>
       )}
 
       <div data-tour="alerts-list" className="flex flex-col gap-2">
-        {(alerts ?? []).map((a) => (
+        {shown.map((a) => (
           <div key={a.id} className="flex items-start gap-3 rounded-lg border border-zinc-900 p-3">
             <span className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-medium capitalize ${styleFor(a.alert_type)}`}>
               {labelFor(a.alert_type)}

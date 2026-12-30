@@ -6,7 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { logout } from "@/app/login/actions";
 import { ROLE_THEME } from "@/lib/roleTheme";
 import type { Profile } from "@/lib/auth/profile";
-import { isPasswordLocked } from "@/lib/auth/lockedLogins";
+import { isPasswordLocked, isShopLogin } from "@/lib/auth/lockedLogins";
 
 export default function ProfileMenu({ profile }: { profile: Profile }) {
   const [open, setOpen] = useState(false);
@@ -39,7 +39,7 @@ export default function ProfileMenu({ profile }: { profile: Profile }) {
         <div className="absolute right-0 z-10 mt-1 w-56 rounded-md border border-zinc-800 bg-zinc-950 p-1 shadow-lg">
           <div className="px-3 py-2">
             <p className="truncate text-sm font-medium text-zinc-100">{profile.display_name || "—"}</p>
-            <p className="truncate text-xs text-zinc-500">{profile.email}</p>
+            <p className="truncate text-xs text-zinc-500">{isShopLogin(profile.email) ? "Signed in through Shopify" : profile.email}</p>
             <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${theme.badge}`}>
               {theme.label}
             </span>

@@ -27,8 +27,8 @@ export function todayIn(timeZone: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timeZone || "UTC" }).format(new Date());
 }
 
-// The latest day that is whole in the client's time zone (yesterday). Reports and
-// the dashboard stop here so a half-finished day is never shown.
+// The latest day that is whole in the client's time zone (yesterday). Comparisons
+// stop here so a half-finished day is never compared.
 export function lastCompleteDay(timeZone: string | null | undefined): string {
   return shiftDate(todayIn(timeZone), -1);
 }

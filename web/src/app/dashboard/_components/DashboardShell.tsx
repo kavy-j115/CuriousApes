@@ -7,6 +7,7 @@ import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
 import GuidedTour from "./GuidedTour";
 import ToastHost from "./ToastHost";
+import StoreLoginPrompt from "./StoreLoginPrompt";
 import { NavBar, NavMain, NavProgressProvider } from "./NavProgress";
 import type { Profile } from "@/lib/auth/profile";
 
@@ -20,16 +21,20 @@ export default function DashboardShell({
   clients,
   initialSelectedClient,
   showTour,
+  loginPromptCookie,
   children,
 }: {
   profile: Profile;
   clients: Client[];
   initialSelectedClient: string;
   showTour: boolean;
+  loginPromptCookie: string | null;
   children: React.ReactNode;
 }) {
   const [navOpen, setNavOpen] = useState(false);
   const pathname = usePathname();
+  // Kept in state so creating the login does not remove the pop-up before its confirmation is read.
+  const [loginPrompt, setLoginPrompt] = useState(loginPromptCookie);
 
   // Close the drawer automatically on navigation -- otherwise it stays
   // open over the new page after tapping a link. Adjusting state during
@@ -45,7 +50,12 @@ export default function DashboardShell({
     <NavProgressProvider>
     <div className="flex min-h-screen bg-black text-zinc-50">
       <NavBar />
-      <GuidedTour role={profile.role} autoStart={showTour} seenPages={profile.seen_page_tours} pageToursDisabled={profile.page_tours_disabled} />
+      {/* One overlay at a time: the tour starts once the login pop-up is closed. */}
+      {loginPrompt ? (
+        <StoreLoginPrompt cookieName={loginPrompt} onClose={() => setLoginPrompt(null)} />
+      ) : (
+        <GuidedTour role={profile.role} autoStart={showTour} seenPages={profile.seen_page_tours} pageToursDisabled={profile.page_tours_disabled} />
+      )}
       <ToastHost />
       <div className="hidden lg:block">
         <Sidebar role={profile.role} />

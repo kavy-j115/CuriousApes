@@ -2,6 +2,9 @@ import { getSupabase, getClients } from "@/lib/dashboardData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import { getCurrentProfile } from "@/lib/auth/profile";
 import { firstSyncProblem, SYNC_PROBLEM_TEXT, type SyncProblem } from "@/lib/syncProblem";
+import { isShopLogin } from "@/lib/auth/lockedLogins";
+import { clientLoginsFor } from "@/lib/accounts";
+import StoreLoginForm from "../_components/StoreLoginForm";
 
 type Tone = "good" | "warn" | "bad" | "idle";
 
@@ -99,6 +102,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const row = store as StoreRow | null;
   const problem =
     row && selectedClient && !row.initial_sync_done ? await firstSyncProblem(supabase, selectedClient, row.shopify_connected_at) : null;
+  // Only for a merchant who came in through Shopify; row is set only for a store they can see.
+  const viaShopify = isShopLogin(profile?.email);
+  const emailLogin = viaShopify && row && selectedClient ? (await clientLoginsFor(selectedClient))[0] : undefined;
   const status = row ? storeStatus(row, lastShopify, latestOrder, problem) : null;
 
   return (
@@ -138,11 +144,25 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <p className="mb-3 text-sm font-semibold text-zinc-100">Account</p>
             <dl className="grid grid-cols-[9rem_1fr] gap-y-2 text-sm">
               <dt className="text-zinc-500">Login email</dt>
-              <dd className="text-zinc-200">{profile?.email ?? "—"}</dd>
+              <dd className="text-zinc-200">{viaShopify ? "Signed in through Shopify" : (profile?.email ?? "—")}</dd>
               <dt className="text-zinc-500">Member since</dt>
               <dd className="text-zinc-200">{when(row.created_at)}</dd>
             </dl>
           </section>
+
+          {viaShopify && (
+            <section className="rounded-lg border border-zinc-900 p-4">
+              <p className="mb-1 text-sm font-semibold text-zinc-100">Email login</p>
+              {emailLogin ? (
+                <p className="text-sm text-zinc-400">You can also sign in on this website with {emailLogin.email}.</p>
+              ) : (
+                <>
+                  <p className="mb-3 text-sm text-zinc-400">Optional. Set one to sign in without going through Shopify.</p>
+                  <StoreLoginForm />
+                </>
+              )}
+            </section>
+          )}
         </div>
       )}
     </div>

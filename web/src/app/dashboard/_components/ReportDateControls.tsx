@@ -13,17 +13,17 @@ function isoDaysAgo(n: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// Everything stops at yesterday: the current day is left out until it is whole.
-const YESTERDAY = () => isoDaysAgo(1);
+// Ranges run up to today (the day so far).
+const TODAY = () => isoDaysAgo(0);
 
 function monthStart(): string {
-  return `${YESTERDAY().slice(0, 8)}01`;
+  return `${TODAY().slice(0, 8)}01`;
 }
 
 const PRESETS: { label: string; from: () => string; to: () => string }[] = [
-  { label: "7D", from: () => isoDaysAgo(7), to: () => YESTERDAY() },
-  { label: "30D", from: () => isoDaysAgo(30), to: () => YESTERDAY() },
-  { label: "90D", from: () => isoDaysAgo(90), to: () => YESTERDAY() },
+  { label: "7D", from: () => isoDaysAgo(6), to: () => TODAY() },
+  { label: "30D", from: () => isoDaysAgo(29), to: () => TODAY() },
+  { label: "90D", from: () => isoDaysAgo(89), to: () => TODAY() },
 ];
 
 // The two boxes are only a draft until Apply: a date input reports every keystroke (year 0002,
@@ -31,7 +31,7 @@ const PRESETS: { label: string; from: () => string; to: () => string }[] = [
 function CustomRange({ from, to, onApply }: { from: string; to: string; onApply: (from: string, to: string) => void }) {
   const [start, setStart] = useState(from);
   const [end, setEnd] = useState(to);
-  const max = YESTERDAY();
+  const max = TODAY();
   const valid = start >= "2000-01-01" && end >= start && end <= max;
   const inputClass =
     "rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1.5 text-sm text-zinc-200 focus:border-zinc-600 focus:outline-none";
@@ -85,8 +85,8 @@ export default function ReportDateControls({ defaultRange = "month" }: { default
   }
 
   // What the page is showing now, so the custom boxes never start empty.
-  const shownFrom = from || (defaultRange === "30d" ? isoDaysAgo(30) : monthStart());
-  const shownTo = to || from || YESTERDAY();
+  const shownFrom = from || (defaultRange === "30d" ? isoDaysAgo(29) : monthStart());
+  const shownTo = to || from || TODAY();
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -94,13 +94,13 @@ export default function ReportDateControls({ defaultRange = "month" }: { default
         <button
           onClick={() => {
             setCustomOpen(false);
-            navigate({ from: monthStart(), to: YESTERDAY() });
+            navigate({ from: monthStart(), to: TODAY() });
           }}
           className={`rounded-full px-3 py-1 text-sm font-medium transition-colors ${
-            (isThisMonth || (from === monthStart() && to === YESTERDAY())) && !customOpen ? "bg-accent text-white" : "text-zinc-400 hover:text-zinc-100"
+            (isThisMonth || (from === monthStart() && to === TODAY())) && !customOpen ? "bg-accent text-white" : "text-zinc-400 hover:text-zinc-100"
           }`}
         >
-          {new Date().getDate() === 1 ? "Last month" : "This month"}
+          This month
         </button>
         {PRESETS.map((p) => (
           <button

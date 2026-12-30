@@ -1,7 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { getAdminClient } from "@/lib/supabase/admin";
 
-// Page data that only changes when the daily sync runs, kept for a few minutes so
+// Page data that changes when a sync runs (orders every 15 minutes), kept for a minute so
 // switching between pages, clients and ranges does not repeat the same slow trips to the
 // database (each web-API call costs ~300 ms, and the customer / retention figures are
 // calculated from every order on every request).
@@ -9,7 +9,7 @@ import { getAdminClient } from "@/lib/supabase/admin";
 // ACCESS: these read with the service role, so they BYPASS row-level security. The
 // callers must only pass a client id taken from the logged-in user's own (RLS-filtered)
 // clients list -- never one straight from the URL. `assertListed` enforces that here.
-const TTL_SECONDS = 600;
+const TTL_SECONDS = 60;
 
 export function assertListed(clientId: string, clients: { client_id: string }[]): void {
   if (!clients.some((c) => c.client_id === clientId)) throw new Error("No access to this client.");

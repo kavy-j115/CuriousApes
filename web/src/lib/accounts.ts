@@ -1,4 +1,6 @@
 import { getAdminClient } from "@/lib/supabase/admin";
+import { isShopLogin } from "@/lib/auth/lockedLogins";
+import { MIN_PASSWORD_LENGTH } from "@/lib/passwordRules";
 
 // Creating logins, shared by the admin pages (staff and client logins) and the merchant sign-up in the
 // Shopify app home. Server-only: uses the service-role client.
@@ -8,7 +10,7 @@ export function makeTempPassword(): string {
 }
 
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const MIN_PASSWORD_LENGTH = 10; // same rule as the change-password page
+export { MIN_PASSWORD_LENGTH };
 
 // Creates a Supabase Auth account + its profile + (optionally) client access.
 // - Without `password`: a temporary password is generated, returned ONCE (never stored), and the person
@@ -57,12 +59,15 @@ export async function createAccount(input: {
   return { email: input.email, tempPassword: chosen === null ? password : null };
 }
 
-// The client-role login(s) that belong to one client (a client's own login, not agency staff).
+// The client-role login(s) that belong to one client (a client's own login, not agency staff, and not
+// the automatic one behind the Shopify app's "Open the reporting dashboard").
 export async function clientLoginsFor(clientId: string): Promise<{ id: string; email: string | null }[]> {
   const admin = getAdminClient();
   const { data: access } = await admin.from("client_access").select("user_id").eq("client_id", clientId);
   const ids = (access ?? []).map((a) => a.user_id as string);
   if (ids.length === 0) return [];
   const { data: profiles } = await admin.from("user_profiles").select("id, email").in("id", ids).eq("role", "client");
-  return (profiles ?? []).map((p) => ({ id: p.id as string, email: (p.email as string | null) ?? null }));
+  return (profiles ?? [])
+    .map((p) => ({ id: p.id as string, email: (p.email as string | null) ?? null }))
+    .filter((p) => !isShopLogin(p.email));
 }

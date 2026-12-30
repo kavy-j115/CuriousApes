@@ -1,5 +1,5 @@
 import { Download } from "lucide-react";
-import { getSupabase, getClients, lastCompleteDay } from "@/lib/dashboardData";
+import { getSupabase, getClients, todayIn } from "@/lib/dashboardData";
 import { getCachedReportRows } from "@/lib/cachedData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import { ReportRow, computeTotal } from "@/lib/reportMath";
@@ -50,11 +50,10 @@ export default async function ReportsPage({
   const selected = clients.find((c) => c.client_id === selectedClient);
   const reportConfig = selected?.report_config ?? null;
 
-  // Default (no custom range): the store's current month up to its last COMPLETE
-  // day (yesterday) -- every day from the 1st, oldest first, with a Total row.
-  // Today is left out until it is whole, so it appears tomorrow. A custom range
-  // replaces this but is never allowed past the last complete day.
-  const lastDay = lastCompleteDay(selected?.timezone);
+  // Default (no custom range): the store's current month up to today -- every day
+  // from the 1st, oldest first, with a Total row. Today's row is the day so far.
+  // A custom range replaces this but is never allowed past today.
+  const lastDay = todayIn(selected?.timezone);
   const monthStart = `${lastDay.slice(0, 8)}01`;
   const isCustom = !!from;
   const isSingleDay = isCustom && (!to || to === from);

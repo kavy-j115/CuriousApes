@@ -82,7 +82,7 @@ export function OrdersSummary({ weeks }: { weeks: OrdersWeek[] }) {
               <tr className="border-b border-zinc-800 bg-zinc-900">
                 <th className={th}>Week</th>
                 {weeks.map((w) => (
-                  <th key={w.week.start} className={th} title={w.week.partial ? "Week still in progress (completed days only)" : undefined}>
+                  <th key={w.week.start} className={th} title={w.week.partial ? "Week still in progress (includes today so far)" : undefined}>
                     {w.week.label}
                     {w.week.partial ? " *" : ""}
                   </th>
@@ -104,7 +104,7 @@ export function OrdersSummary({ weeks }: { weeks: OrdersWeek[] }) {
           </table>
         </Card>
       ))}
-      <p className="text-xs text-zinc-500">* week still in progress. Only completed days are counted.</p>
+      <p className="text-xs text-zinc-500">* week still in progress. Today is counted so far.</p>
     </>
   );
 }
@@ -231,7 +231,7 @@ export function MonthlyHealth({ rows, total }: { rows: MonthlyRow[]; total: Mont
   return (
     <Card
       title="Monthly business health"
-      note="Months run from the history we hold for this client; the current month counts completed days only. Checkout % = orders divided by sessions with a cart addition."
+      note="Months run from the history we hold for this client; the current month includes today so far. Checkout % = orders divided by sessions with a cart addition."
     >
       <table className="w-full border-collapse text-sm">
         <thead>

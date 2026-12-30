@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getProfile, getClients } from "@/lib/dashboardData";
 import { resolveSelectedClient } from "@/lib/selectedClient";
 import DashboardShell from "./_components/DashboardShell";
-import { isPasswordLocked } from "@/lib/auth/lockedLogins";
+import { isPasswordLocked, isShopLogin } from "@/lib/auth/lockedLogins";
+import { clientLoginsFor } from "@/lib/accounts";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Fetched together (and shared with the page below via request-scoped
@@ -40,8 +42,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // actually get applied to the DOM on first load.
   const initialSelectedClient = await resolveSelectedClient(undefined, clients);
 
+  // A merchant who came in through Shopify is offered an email login once, if the store has none.
+  let loginPromptCookie: string | null = null;
+  if (isShopLogin(profile.email) && clients.length === 1) {
+    const name = `store-login-prompt-${profile.id}`;
+    if (!(await cookies()).has(name) && (await clientLoginsFor(clients[0].client_id)).length === 0) loginPromptCookie = name;
+  }
+
   return (
-    <DashboardShell profile={profile} clients={clients} initialSelectedClient={initialSelectedClient} showTour={!profile.has_seen_tour}>
+    <DashboardShell profile={profile} clients={clients} initialSelectedClient={initialSelectedClient} showTour={!profile.has_seen_tour} loginPromptCookie={loginPromptCookie}>
       {children}
     </DashboardShell>
   );
