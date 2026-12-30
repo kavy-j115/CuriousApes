@@ -17,6 +17,7 @@ from dotenv import load_dotenv
 from src.analytics.alerts import save_sync_failure_alert
 from src.config.clients import get_value, load_all
 from src.connectors.shopify_token import get_shopify_access_token
+from src.ingestion.shop_timezone import refresh_shop_timezone
 from src.ingestion.shopify_orders import sync_orders
 from src.transformations.shopify_orders import transform_orders
 
@@ -61,6 +62,7 @@ def sync_store(conn, config: dict, client_id: str, all_orders: bool, last_fetche
     token = get_shopify_access_token(conn, config, client_id, store_domain)
     if not token:
         raise RuntimeError("no Shopify token is stored for this store")
+    refresh_shop_timezone(conn, client_id, store_domain, token)
     started = datetime.now(timezone.utc) - timedelta(minutes=5)
     created, updated = window(all_orders, last_fetched, datetime.now(timezone.utc))
     count = sync_orders(conn, client_id, store_domain, token, created_at_min=created, updated_at_min=updated)

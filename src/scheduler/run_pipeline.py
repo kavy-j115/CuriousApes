@@ -29,6 +29,7 @@ from src.config.clients import load_all, get_value, resolve_secret
 from src.connectors.meta_gate import META_GATE
 from src.config.whatsapp_config import load_whatsapp_config
 from src.config.report_config import load_report_config
+from src.ingestion.shop_timezone import refresh_shop_timezone
 from src.ingestion.shopify_orders import sync_orders as sync_shopify_orders
 from src.ingestion.meta_insights import sync_insights as sync_meta_insights
 from src.ingestion.ga4_sessions import sync_sessions as sync_ga4_sessions
@@ -139,6 +140,8 @@ def run_for_client(
         except ShopifyTokenError as e:
             results.append(StepResult("Shopify token", "error", str(e)))
     if store_domain and shopify_token:
+        # First, so every date below is counted in the store's own time zone.
+        refresh_shop_timezone(conn, client_id, store_domain, shopify_token)
         try:
             # Taken before the sync so the transform below can pick up exactly
             # the orders this run saved (a few minutes of slack for clock drift).

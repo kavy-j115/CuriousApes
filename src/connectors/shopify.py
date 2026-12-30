@@ -57,6 +57,9 @@ class ShopifyGraphQLError(Exception):
     pass
 
 
+SHOP_TIMEZONE_QUERY = "query ShopTimezone { shop { ianaTimezone } }"
+
+
 def _endpoint(store_domain: str, api_version: str = API_VERSION) -> str:
     return f"https://{store_domain}/admin/api/{api_version}/graphql.json"
 
@@ -214,3 +217,9 @@ def fetch_orders(store_domain: str, access_token: str, created_at_min: str | Non
         if not page_info["hasNextPage"]:
             break
         cursor = page_info["endCursor"]
+
+
+def fetch_shop_timezone(store_domain: str, access_token: str) -> str | None:
+    """The store's own time zone (e.g. "America/Toronto"), the one its admin dates orders by."""
+    data = _post(store_domain, access_token, SHOP_TIMEZONE_QUERY, {})
+    return (data.get("shop") or {}).get("ianaTimezone")
